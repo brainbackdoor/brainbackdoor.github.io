@@ -1,15 +1,13 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArchiveView from '../../components/ArchiveView.astro';
+import IndexLayout from '../../layouts/IndexLayout.astro';
+import PlainCatalog from '../../components/PlainCatalog.astro';
+import { loadListedPosts } from '../../lib/collection';
 
-const altLocale = { current: 'ko' as const, href: '/en/posts' };
+const posts = await loadListedPosts('ko');
 ---
 
-<BaseLayout
-  title="글 · 씨유"
-  description="이동규가 남긴 글 목록."
-  active="archive"
-  altLocale={altLocale}
->
-  <ArchiveView lang="ko" />
-</BaseLayout>
+<IndexLayout title="전체 글 · brainbackdoor.com" description="이동규가 남긴 글 목록." active="archive">
+  <h1 class="plain-title">전체 글</h1>
+  {posts.some(post => post.tags.length > 0) && <p class="plain-note"><a href="/tags/">태그로 찾기</a></p>}
+  <PlainCatalog posts={posts} source="archive" />
+</IndexLayout>

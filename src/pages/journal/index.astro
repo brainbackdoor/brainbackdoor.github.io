@@ -1,0 +1,11 @@
+---
+import IndexLayout from '../../layouts/IndexLayout.astro';
+import PlainCatalog from '../../components/PlainCatalog.astro';
+import { loadListedPosts } from '../../lib/collection';
+import { forCatalog } from '../../lib/catalog-navigation';
+const posts = (await loadListedPosts('ko')).filter(post => forCatalog('journal', post.category));
+---
+<IndexLayout title="일상 · brainbackdoor.com" description="회고와 문화에 관해 남긴 글." active="journal">
+  <h1>일상</h1>
+  <PlainCatalog {posts} source="journal" />
+</IndexLayout>

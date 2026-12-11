@@ -1,15 +1,12 @@
 ---
-import BaseLayout from '../../../layouts/BaseLayout.astro';
-import ArchiveView from '../../../components/ArchiveView.astro';
+import IndexLayout from '../../../layouts/IndexLayout.astro';
+import PlainPostList from '../../../components/PlainPostList.astro';
+import { loadListedPosts } from '../../../lib/collection';
 
-const altLocale = { current: 'en' as const, href: '/posts' };
+const posts = await loadListedPosts('en');
 ---
 
-<BaseLayout
-  title="Posts · 씨유"
-  description="Posts by Donggyu Lee."
-  active="archive"
-  altLocale={altLocale}
->
-  <ArchiveView lang="en" />
-</BaseLayout>
+<IndexLayout title="Posts · brainbackdoor.com" description="Posts by Donggyu Lee." lang="en" active="archive">
+  <h1 class="plain-title">Posts</h1>
+  {posts.length > 0 ? <PlainPostList posts={posts} locale="en" /> : <p>No English posts published yet.</p>}
+</IndexLayout>

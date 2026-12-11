@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { parseEntryId, sortByDateDesc, type PostSummary } from './posts';
 import { readingTime } from './reading-time';
+import { listedByPublication } from './catalog-navigation';
 
 /**
  * Content Collection과 순수 함수 사이의 어댑터.
@@ -44,4 +45,9 @@ export async function loadEntries(lang = 'ko'): Promise<CollectionEntry<'posts'>
 /** draft는 제외하고 최신순으로 반환한다. */
 export async function loadPosts(lang = 'ko'): Promise<PostSummary[]> {
   return sortByDateDesc((await loadEntries(lang)).map(toSummary));
+}
+
+/** 글 목록과 RSS에서 노출하는 글. 본문 경로와 이전·다음 글은 기존 컬렉션을 사용한다. */
+export async function loadListedPosts(lang = 'ko'): Promise<PostSummary[]> {
+  return listedByPublication((await loadEntries(lang)).map(toSummary));
 }

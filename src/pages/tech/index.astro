@@ -1,0 +1,12 @@
+---
+import IndexLayout from '../../layouts/IndexLayout.astro';
+import PlainCatalog from '../../components/PlainCatalog.astro';
+import { loadListedPosts } from '../../lib/collection';
+import { forCatalog } from '../../lib/catalog-navigation';
+const posts = (await loadListedPosts('ko')).filter(post => forCatalog('tech', post.category));
+---
+<IndexLayout title="기술 · brainbackdoor.com" description="인프라공방의 실습 과정과 기술 글." active="tech">
+  <h1>기술</h1>
+  <p><a href="/tech/infra/">인프라공방 과정</a></p>
+  <PlainCatalog {posts} source="tech" />
+</IndexLayout>

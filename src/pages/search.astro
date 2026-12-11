@@ -1,30 +1,69 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Search from 'astro-pagefind/components/Search.astro';
+import IndexLayout from '../layouts/IndexLayout.astro';
+import PlainPostList from '../components/PlainPostList.astro';
+import { loadListedPosts } from '../lib/collection';
+
+const posts = await loadListedPosts('ko');
 ---
 
-<BaseLayout title="검색 · 씨유" description="글을 검색합니다." active="search" narrow>
-  <h1 class="page-heading" id="search-heading">글 검색</h1>
-  <div class="search-page">
-    <Search
-      instance="site-search"
-      className="pagefind-neutral"
-      searchboxOptions={{ placeholder: '글 본문에서 검색' }}
-      configOptions={{ lang: 'ko' }}
-    />
+<IndexLayout title="검색 · brainbackdoor.com" description="글 본문을 검색합니다." active="search">
+  <h1 class="plain-title">검색</h1>
+  <form action="/search/" method="get" role="search" id="post-search" hidden>
+    <label for="query">글 본문에서 검색</label>
+    <div class="search-field">
+      <input type="search" id="query" name="q" required />
+      <button type="submit">검색</button>
+    </div>
+  </form>
+  <a href="/search/" id="clear-search" hidden>검색 초기화</a>
+  <noscript><p>본문을 검색하려면 JavaScript를 켜주세요. <a href="/posts/">전체 글 보기</a></p></noscript>
+  <p id="search-status" class="plain-note" role="status"></p>
+  <div id="search-results" hidden>
+    <PlainPostList {posts} chronological={false} />
   </div>
-</BaseLayout>
+</IndexLayout>
 
-<style>.search-page{padding-bottom:48px;min-height:360px}</style>
+<style>
+  .search-field { display: flex; gap: .5rem; margin-block: .45rem 1.5rem; }
+  .search-field input { flex: 1; min-width: 0; }
+  .search-field input, .search-field button { min-height: 44px; padding: .4rem .65rem; font: inherit; }
+</style>
 
-<script>
-  // Pagefind recreates its input when translations load; preserve its accessible name.
-  const searchbox = document.querySelector('pagefind-searchbox');
-  if (searchbox) {
-    const labelInput = () => {
-      searchbox.querySelector('input')?.setAttribute('aria-labelledby', 'search-heading');
-    };
-    labelInput();
-    new MutationObserver(labelInput).observe(searchbox, { childList: true, subtree: true });
+<script is:inline type="module">
+  const form = document.getElementById('post-search');
+  const field = document.getElementById('query');
+  const status = document.getElementById('search-status');
+  const results = document.getElementById('search-results');
+  field.value = new URLSearchParams(location.search).get('q') ?? '';
+  form.hidden = false;
+
+  async function search(query) {
+    status.textContent = '검색 중…';
+    try {
+      const pagefind = await import('/pagefind/pagefind.js');
+      const response = await pagefind.search(query);
+      const ranked = await Promise.all(response.results.map(result => result.data()));
+
+      // Reuse the published list so titles, dates and visibility follow the archive.
+      const list = results.querySelector('ul');
+      const rows = new Map([...results.querySelectorAll('li a[href]')].map(link =>
+        [link.pathname.replace(/\/$/, ''), link.closest('li')],
+      ));
+      const matches = ranked.flatMap(result => {
+        const path = new URL(result.url, location.href).pathname.replace(/\/$/, '');
+        const row = rows.get(path);
+        return row ? [row] : [];
+      });
+      list?.replaceChildren(...matches);
+      results.hidden = matches.length === 0;
+      status.textContent = matches.length ? `검색 결과 ${matches.length}편` : '일치하는 글이 없습니다.';
+    } catch {
+      status.textContent = '검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+  }
+
+  if (field.value.trim()) {
+    document.getElementById('clear-search').hidden = false;
+    void search(field.value.trim());
   }
 </script>

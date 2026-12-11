@@ -1,0 +1,51 @@
+---
+import SiteMetadata from '../components/SiteMetadata.astro';
+import type { NavKey } from '../lib/nav';
+import '../styles/index-pages.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  active?: NavKey | 'tech' | 'journal';
+  lang?: 'ko' | 'en';
+  noindex?: boolean;
+}
+const { title, description, active, lang = 'ko', noindex } = Astro.props;
+const english = lang === 'en';
+const navigation = [
+  { key: 'home', label: '글', en: 'Posts', href: '/' },
+  { key: 'tech', label: '기술', en: 'Tech', href: '/tech/' },
+  { key: 'journal', label: '일상', en: 'Journal', href: '/journal/' },
+  { key: 'curricula', label: '교육', en: 'Courses', href: '/curricula/' },
+  { key: 'about', label: '소개', en: 'About', href: '/about/' },
+  { key: 'search', label: '검색', en: 'Search', href: '/search/' },
+] as const;
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+---
+<!doctype html>
+<html lang={lang} data-pagefind-ignore={noindex ? 'all' : undefined}>
+  <head><SiteMetadata {title} {description} {lang} {noindex} /></head>
+  <body class="plain-index">
+    <a class="plain-skip" href="#main-content">{english ? 'Skip to content' : '본문으로 건너뛰기'}</a>
+    <header class="plain-nav" data-pagefind-ignore>
+      <nav aria-label={english ? 'Main navigation' : '주 메뉴'}>
+        {navigation.map(item => {
+          const href = english && item.key === 'home' ? '/en/posts/' : item.href;
+          const currentPage = path === (href.replace(/\/+$/, '') || '/');
+          const currentSection = active === item.key || (item.key === 'home' && active === 'archive');
+          return <a href={href} aria-current={currentPage ? 'page' : currentSection ? 'location' : undefined}>
+            {english ? item.en : item.label}
+          </a>;
+        })}
+      </nav>
+    </header>
+    <main id="main-content" tabindex="-1"><slot /></main>
+    <footer class="plain-footer" data-pagefind-ignore>
+      <nav aria-label={english ? 'More links' : '더 찾아보기'}>
+        <a href="/tags/">{english ? 'Tags' : '태그'}</a>
+        <a href="/rss.xml">RSS</a>
+        <a href={english ? '/posts/' : '/en/posts/'} hreflang={english ? 'ko' : 'en'} lang={english ? 'ko' : 'en'}>{english ? '한국어' : 'English'}</a>
+      </nav>
+    </footer>
+  </body>
+</html>

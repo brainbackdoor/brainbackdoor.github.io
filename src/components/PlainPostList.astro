@@ -1,0 +1,44 @@
+---
+import { categoryLabel } from '../lib/categories';
+import { formatDate, formatShortDate, getYear } from '../lib/date';
+import type { Catalog } from '../lib/catalog-navigation';
+import { groupByKey, type PostSummary } from '../lib/posts';
+
+interface Props {
+  posts: PostSummary[];
+  locale?: 'ko' | 'en';
+  source?: Catalog | 'home';
+  chronological?: boolean;
+}
+const { posts, locale = 'ko', source, chronological = true } = Astro.props;
+const catalog = source && source !== 'home';
+const groups = chronological
+  ? groupByKey(posts, post => getYear(post.pubDate))
+  : [{ key: '', items: posts }];
+---
+{posts.length ? groups.map(({ key: year, items }) => (
+  <div class:list={{ 'post-year': chronological }}>
+    {chronological && <h2 class="post-year-label" id={'year-' + year}>{year}</h2>}
+    <ul class="post-index" role="list" aria-labelledby={chronological ? 'year-' + year : undefined}>
+      {items.map(post => {
+        const displayDate = chronological ? formatShortDate(post.pubDate) : formatDate(post.pubDate);
+        const href = post.href + '/' + (source ? '?from=' + source : '');
+        // Keep existing bookmarks and return links pointing to the same row.
+        const legacyAnchor = source === 'home' && post.category === 'retrospect' ? 'flower-' + post.slug
+          : source === 'tech' ? 'mission-' + post.slug : undefined;
+        return <li id={legacyAnchor} data-record={catalog ? post.slug : undefined}
+          data-category={catalog ? post.category : undefined} data-year={catalog ? year : undefined}
+          data-index={catalog ? [post.title, post.description, categoryLabel(post.category), ...post.tags].join(' ') : undefined}>
+          <a id={'post-' + post.slug} href={href}>
+            <span>{post.title}</span>
+            <time datetime={post.pubDate.toISOString()} aria-label={chronological ? formatDate(post.pubDate) : undefined}>{displayDate}</time>
+          </a>
+        </li>;
+      })}
+    </ul>
+  </div>
+)) : <p>{locale === 'en' ? 'No published posts yet.' : '아직 공개된 글이 없습니다.'}</p>}
+<script>
+  import { installReadingVisits } from '../scripts/reading-visit';
+  installReadingVisits();
+</script>

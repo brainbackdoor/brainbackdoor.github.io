@@ -23,8 +23,9 @@ src/
   pages/                라우트
 ```
 
-색상이나 간격을 바꿀 때는 `src/styles/global.css`의 `@theme` 블록만 수정한다.
-컴포넌트에 값을 직접 박지 말 것.
+홈·기술·일상·글 목록·검색·교육은 [IndexLayout](src/layouts/IndexLayout.astro)과 [목록 스타일](src/styles/index-pages.css)을 쓴다. 홈에는 공개 한국어 글의 제목과 날짜를 발행 연도별 최신순으로 표시한다. 새 글은 같은 규칙으로 추가된다. 라이프 글은 직접 주소로 열 수 있고 일반 글 목록·검색·RSS·사이트맵에서는 숨긴다.
+
+[소개](src/pages/about.astro)와 모든 언어의 포스팅 상세는 기존 [BaseLayout](src/layouts/BaseLayout.astro)과 본문 스타일을 쓴다. 목록의 디자인을 변경할 때 이들 지면의 서체·레이아웃·사진·도해·탐색 동작을 보존한다.
 
 ## 배포
 

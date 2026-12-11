@@ -4,6 +4,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostArticle from '../../../components/PostArticle.astro';
 import { loadEntries, toSummary } from '../../../lib/collection';
 import { parseEntryId } from '../../../lib/posts';
+import { forCatalog } from '../../../lib/catalog-navigation';
 import { translationHref } from '../../../lib/i18n';
 
 export async function getStaticPaths() {
@@ -28,6 +29,7 @@ const altLocale = { current: 'en' as const, href: translationHref(slug, 'ko', al
   active="archive"
   altLocale={altLocale}
   ogImage={entry.data.image}
+  noindex={!forCatalog('archive', post.category)}
 >
   <PostArticle entry={entry} lang="en" />
 </BaseLayout>

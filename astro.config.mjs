@@ -5,7 +5,9 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import pagefind from 'astro-pagefind';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { legacyRedirects } from './src/lib/posts.ts';
 
 // Loading errors must stop the build instead of publishing aliases in the sitemap.
@@ -17,6 +19,9 @@ const legacyPaths = new Set(legacyRedirects(migrationPages, canonicalPaths)
   .map(({ path }) => path)
   .filter(path => !canonicalPaths.has(path)));
 
+// Page metadata is the source of indexing policy; do not parse frontmatter again here.
+const noindexPaths = new Set();
+
 // 사용자 사이트와 커스텀 도메인 모두 루트에서 제공하므로 base path가 없다.
 export default defineConfig({
   site: 'https://www.brainbackdoor.com',
@@ -24,8 +29,36 @@ export default defineConfig({
     react(),
     // 원문 이전 시 따옴표·대시 등 문장 부호를 자동 치환하지 않는다.
     mdx({ smartypants: false }),
+    {
+      name: 'exclude-noindex-pages-from-sitemap',
+      hooks: {
+        'astro:build:generated': ({ dir }) => {
+          noindexPaths.clear();
+          const root = fileURLToPath(dir);
+          /** @param {string} relative */
+          function collect(relative) {
+            for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
+              const path = join(relative, entry.name);
+              if (entry.isDirectory()) {
+                if (!['content', '_astro', 'pagefind', '__review'].includes(entry.name)) collect(path);
+              } else if (entry.name.endsWith('.html')) {
+                const html = readFileSync(join(root, path), 'utf8');
+                if (/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b[^"]*"\s*\/?\>/.test(html)) {
+                  const urlPath = '/' + path.split('\\').join('/').replace(/(?:^|\/)index\.html$/, '').replace(/\.html$/, '');
+                  noindexPaths.add(urlPath.replace(/\/+$/, '') || '/');
+                }
+              }
+            }
+          }
+          collect('');
+        },
+      },
+    },
     sitemap({
-      filter: page => !legacyPaths.has(decodeURIComponent(new URL(page).pathname).replace(/\/+$/, '') || '/'),
+      filter: page => {
+        const path = decodeURIComponent(new URL(page).pathname).replace(/\/+$/, '') || '/';
+        return !legacyPaths.has(path) && !noindexPaths.has(path);
+      },
     }),
     pagefind(),
     {

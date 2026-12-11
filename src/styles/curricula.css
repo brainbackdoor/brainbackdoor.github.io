@@ -1,0 +1,55 @@
+.course-index, .course-reading, .course-resources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.course-index li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .15rem 1rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--rule);
+}
+.plain-index .course-index :is(h2, p) { margin: 0; }
+.course-index h2 a { display: inline-block; padding-block: .32rem; }
+.course-category, .course-index p, .course-parent, .course-contents, .course-resources {
+  color: var(--muted);
+  font-size: .9rem;
+}
+.course-index p { grid-column: 1 / -1; }
+.plain-index .course-parent { margin: 0 0 .5rem; }
+.course-contents, .course-resources { display: flex; flex-wrap: wrap; gap: .12rem 1.1rem; }
+.course-contents a, .course-resources a { display: inline-block; padding-block: .35rem; }
+
+.course-section { margin-block-start: clamp(2rem, 5vw, 3.5rem); scroll-margin-block-start: 1rem; }
+.plain-index .course-section > h2 {
+  margin: 0;
+  padding-block-end: .7rem;
+  border-block-end: 1px solid var(--rule);
+}
+.course-group {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, .65fr) minmax(0, 1.65fr);
+  gap: .2rem 2.5rem;
+  align-items: baseline;
+  padding-block: 1rem;
+  scroll-margin-block-start: 1rem;
+}
+.course-group + .course-group { border-block-start: 1px solid var(--rule); }
+.plain-index .course-group h3 { margin: 0; font-size: 1rem; }
+.course-steps { margin: 0; padding-inline-start: 1.55rem; }
+.course-steps li { padding-inline-start: .32rem; }
+.course-steps li::marker { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
+.course-steps a, .course-reading a { display: inline-block; padding-block: .36rem; line-height: 1.5; }
+.course-resources { margin-block-start: .45rem; padding-inline-start: 1.87rem; }
+.course-resources a { font-size: .86rem; }
+
+@media (max-width: 36rem) {
+  .course-group { grid-template-columns: minmax(0,1fr); row-gap: .35rem; padding-block: 1.1rem; }
+  .course-steps a, .course-reading a, .course-contents a, .course-resources a {
+    min-height: 44px;
+    padding-block: .625rem;
+  }
+}

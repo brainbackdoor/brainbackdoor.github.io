@@ -1,0 +1,75 @@
+---
+import PlainPostList from './PlainPostList.astro';
+import type { Catalog } from '../lib/catalog-navigation';
+import type { PostSummary } from '../lib/posts';
+
+interface Props { posts: PostSummary[]; source: Catalog; }
+const { posts, source } = Astro.props;
+---
+
+<div data-plain-catalog={source}>
+  <p class="plain-note" data-filter-summary hidden>
+    <span></span> · <a href={Astro.url.pathname}>조건 해제</a>
+  </p>
+  <PlainPostList posts={posts} source={source} />
+  <nav data-filter-pages aria-label="검색 결과 페이지" hidden></nav>
+</div>
+
+<script>
+  import { catalogPage, postFromCatalog, type Catalog } from '../lib/catalog-navigation';
+  import { categoryLabel, type CategorySlug } from '../lib/categories';
+
+  // Previously shared catalog URLs can include filters and a page number.
+  function restoreCatalogQuery(catalog: HTMLElement) {
+    const filters = new URLSearchParams(location.search);
+    if (!['q', 'category', 'year', 'page'].some(key => filters.get(key))) return;
+
+    const records = [...catalog.querySelectorAll<HTMLElement>('li[data-record]')].map(row => ({
+      row,
+      slug: row.dataset.record!,
+      category: row.dataset.category!,
+      year: row.dataset.year!,
+      index: row.dataset.index!,
+    }));
+    const result = catalogPage(records, filters);
+    const visible = new Set(result.rows);
+    for (const record of records) {
+      if (!visible.has(record)) {
+        record.row.remove();
+        continue;
+      }
+      const link = record.row.querySelector<HTMLAnchorElement>('a[href]')!;
+      link.href = postFromCatalog(link.pathname, catalog.dataset.plainCatalog as Catalog, filters);
+    }
+
+    for (const year of catalog.querySelectorAll<HTMLElement>('.post-year')) {
+      year.hidden = !year.querySelector('li');
+    }
+
+    const category = filters.get('category') as CategorySlug | null;
+    const criteria = [filters.get('q'), category && categoryLabel(category), result.year && result.year + '년']
+      .filter(Boolean);
+    const summary = catalog.querySelector<HTMLElement>('[data-filter-summary]')!;
+    summary.querySelector('span')!.textContent = [...criteria, `${result.total}편`].join(' · ');
+    summary.hidden = false;
+    if (result.pages < 2) return;
+
+    const pages = catalog.querySelector<HTMLElement>('[data-filter-pages]')!;
+    function pageLink(page: number, label: string) {
+      const target = new URL(location.href);
+      target.hash = '';
+      target.searchParams.set('page', String(page));
+      const link = document.createElement('a');
+      link.href = target.href;
+      link.textContent = label;
+      return link;
+    }
+    if (result.page > 1) pages.append(pageLink(result.page - 1, '이전'), ' ');
+    pages.append(`${result.page} / ${result.pages}`);
+    if (result.page < result.pages) pages.append(' ', pageLink(result.page + 1, '다음'));
+    pages.hidden = false;
+  }
+
+  const catalog = document.querySelector<HTMLElement>('[data-plain-catalog]');
+  if (catalog) restoreCatalogQuery(catalog);
+</script>

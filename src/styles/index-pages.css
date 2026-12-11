@@ -1,0 +1,95 @@
+@font-face {
+  font-family: 'Index Pretendard';
+  src: url('/fonts/pretendard/PretendardVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.plain-index {
+  --paper: #fcfbf8;
+  --ink: #262925;
+  --muted: #62675f;
+  --rule: #d9dcd3;
+  --accent: #385946;
+  box-sizing: border-box;
+  max-width: 55rem;
+  padding: 0 clamp(1.25rem, 5vw, 3.25rem);
+  margin: 0 auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.65 'Index Pretendard', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.plain-index *, .plain-index *::before, .plain-index *::after { box-sizing: border-box; }
+.plain-index [hidden] { display: none !important; }
+.plain-index a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.plain-index a:hover { color: var(--accent); }
+.plain-index :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.plain-index .plain-skip { position: absolute; top: 0; transform: translateY(-150%); background: var(--paper); }
+.plain-index .plain-skip:focus { transform: none; }
+
+.plain-nav { padding-top: clamp(.45rem, 2vw, 1.6rem); border-bottom: 1px solid var(--rule); }
+.plain-nav nav, .plain-footer nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 clamp(.7rem, 3.6vw, 1.65rem); }
+.plain-nav a, .plain-footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.plain-nav a { min-width: 1.7rem; padding-block: .8rem; justify-content: center; color: var(--muted); font-size: .94rem; }
+.plain-nav a:last-child { margin-inline-start: auto; }
+.plain-nav a[aria-current] { box-shadow: 0 2px var(--accent); color: var(--ink); font-weight: 650; }
+.plain-index main { margin: clamp(2.2rem, 5.2vw, 4rem) 0 clamp(3.5rem, 7vw, 6rem); }
+.plain-index :is(h1, h2, h3, h4) { line-height: 1.35; letter-spacing: -.035em; }
+.plain-index h1 { margin: 0 0 1.55rem; font-size: clamp(1.9rem, 4vw, 2.55rem); font-weight: 660; }
+.plain-index h2 { margin: 0 0 .8rem; font-size: 1.28rem; }
+.plain-index h3 { margin: 1.3rem 0 .3rem; font-size: 1.08rem; }
+.plain-index h4 { margin: .8rem 0 .3rem; font-size: 1rem; }
+.plain-index p { margin: .45rem 0 .95rem; }
+.index-heading { display: flex; align-items: baseline; gap: .8rem; margin-bottom: 1.55rem; }
+.plain-index .index-heading h1 { margin: 0; }
+.index-heading > span, .plain-note, .plain-footer { color: var(--muted); font-size: .88rem; }
+.plain-section { margin-block-start: 2.4rem; }
+.plain-links { margin: .45rem 0 1rem; padding-inline-start: 1.25rem; }
+.plain-links li { padding-block: .2rem; }
+.plain-footer { padding-top: .5rem; border-top: 1px solid var(--rule); margin-bottom: 1.5rem; }
+.plain-footer a:hover { text-decoration: underline; }
+
+.post-year {
+  display: grid;
+  grid-template-columns: clamp(4.6rem, 12vw, 7.5rem) minmax(0, 1fr);
+  column-gap: 1rem;
+  border-top: 1px solid var(--rule);
+  padding-block: .65rem;
+}
+.post-year:first-of-type { border-top-color: #949e91; }
+.plain-index .post-year-label {
+  align-self: baseline;
+  margin: 0;
+  padding-top: .7rem;
+  color: var(--accent);
+  font: 400 1.45rem/1.16 Georgia, 'Times New Roman', serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.045em;
+}
+.plain-index .post-index { list-style: none; margin: 0; padding: 0; }
+.post-index li { scroll-margin-top: 1.2rem; }
+.post-index li + li { border-top: 1px solid #e8e9e2; }
+.post-index a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: clamp(.85rem, 3vw, 1.8rem);
+  min-height: 48px;
+  padding: .72rem 0;
+  font-size: clamp(1rem, 1.6vw, 1.09rem);
+  line-height: 1.48;
+  font-weight: 490;
+  letter-spacing: -.018em;
+  text-decoration: none;
+}
+.post-index a:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: .2em; }
+.post-index time { white-space: nowrap; font-size: .82rem; font-weight: 400; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 38rem) {
+  .post-year { display: block; padding-block: .8rem .45rem; }
+  .plain-index .post-year-label { padding-top: 0; margin-bottom: .12rem; font-size: 1.18rem; }
+  .post-index a { padding-block: .68rem; }
+  .plain-nav a { padding-block: .65rem; }
+}

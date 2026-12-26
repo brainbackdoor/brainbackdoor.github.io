@@ -1,13 +1,8 @@
 import type { APIRoute } from 'astro';
-import { generateBrandOg } from '../../lib/og';
+import { generateCard } from '../../lib/og';
 
-/** 기본 OG 이미지 /og/default.png — 홈·소개·이미지 없는 글의 폴백 (빌드 타임 생성). */
+// Keep old shared URLs live without generating new artwork for unlisted articles.
 export const GET: APIRoute = async () => {
-  const png = await generateBrandOg();
-  return new Response(new Uint8Array(png), {
-    headers: {
-      'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  });
+  const png = await generateCard({ title: '기술과 일상에 관한 기록' });
+  return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
 };

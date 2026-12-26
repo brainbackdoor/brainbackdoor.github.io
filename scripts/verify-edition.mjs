@@ -20,6 +20,28 @@ for (const slug of publicSlugs) {
   );
 }
 
+const icon = readFileSync(join(root, 'favicon.svg'), 'utf8');
+assert.ok(icon.includes('#203bc0') && icon.includes('#f44a25') && !icon.includes('#9a4b34'),
+  'the journal icon must replace the robot');
+for (const file of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) {
+  assert.ok(home.includes('href="/' + file + '?v=') && existsSync(join(root, file)));
+}
+function verifyShare(html) {
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(image && html.includes('name="twitter:image" content="' + image + '"'));
+  const path = decodeURIComponent(new URL(image).pathname);
+  if (path.startsWith('/og/')) {
+    const png = readFileSync(join(root, path));
+    assert.equal(png.readUInt32BE(16), 1200);
+    assert.equal(png.readUInt32BE(20), 630);
+    return path;
+  }
+}
+const sharePages = ['/', '/posts', '/tech', '/journal', '/curricula', '/tech/infra', '/about',
+  '/search', '/tags', '/en/posts', ...publicSlugs.map(slug => '/posts/' + slug)];
+const cards = sharePages.map(route => verifyShare(page(route))).filter(Boolean);
+assert.equal(new Set(cards).size, cards.length, 'each public page has its own card');
+
 const about = page('/about');
 assert.ok(about.includes('data-edition="about"'), 'about must use the journal layout');
 assert.doesNotMatch(about, /씨유|class="site-brand/);
@@ -103,6 +125,8 @@ for (const folder of ['posts', 'en/posts']) {
     assert.equal(detail.split('data-number="date"').length - 1, 1);
     if (folder === 'posts') assert.deepEqual(menu(detail), menu(home));
     if (folder === 'posts' && !publicSlugs.includes(dir.name)) {
+      const fallback = verifyShare(detail);
+      if (fallback) assert.equal(fallback, '/og/default.png');
       assert.match(detail, /name="robots" content="noindex"/);
       assert.match(detail, /data-pagefind-ignore="all"/);
       assert.doesNotMatch(outside, /class="(?:related-post|adjacent-nav)|<a[^>]*>라이프<\/a>/);

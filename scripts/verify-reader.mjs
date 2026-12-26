@@ -221,6 +221,57 @@ try {
           }
           await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
         }
+        if (run('home-end')) {
+          for (const mode of ['no-preference', 'reduce']) {
+            await page.emulateMedia({ reducedMotion: mode });
+            await go('/');
+            const { down, up, expected } = await page.evaluate(async () => {
+              const rows = [...document.querySelectorAll('.post-index a')];
+              const max = document.documentElement.scrollHeight - innerHeight;
+              const start = Math.max(0, max - innerHeight);
+              const walk = async (from, to) => {
+                const seen = [];
+                const steps = Math.max(1, Math.ceil(Math.abs(to - from) / 20));
+                for (let i = 0; i <= steps; i++) {
+                  scrollTo({ top: from + (to - from) * i / steps, behavior: 'instant' });
+                  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                  const row = document.querySelector('[data-selected]');
+                  const code = [...document.querySelectorAll('svg[data-number]')]
+                    .find((el) => el.getClientRects().length);
+                  const date = [...code.querySelectorAll('[data-digit]')]
+                    .map((digit) => digit.dataset.digit).join('');
+                  if (date !== row.dataset.numberDate) throw Error('date does not match row');
+                  const index = rows.indexOf(row);
+                  if (index !== seen.at(-1)) seen.push(index);
+                }
+                return seen;
+              };
+              return {
+                down: await walk(start, max),
+                up: await walk(max, start),
+                expected: rows.map((_, i) => i),
+              };
+            });
+            // The six rows just before the last article must all be reached in both directions.
+            assert.deepEqual(down.slice(-7), expected.slice(-7), mode + ' scroll down');
+            assert.deepEqual(up.slice(0, 7), expected.slice(-7).reverse(), mode + ' scroll up');
+            assert.deepEqual(down, expected.slice(down[0]));
+            assert.deepEqual(up, expected.slice(up.at(-1)).reverse());
+            await scroll(1e6);
+            await shot('home-end-' + mode);
+            const links = page.locator('.post-index a');
+            const previous = links.nth(-2);
+            if (width > 760) {
+              await previous.hover();
+              assert.equal(await selected(), await previous.getAttribute('id'));
+            }
+            await links.last().focus();
+            await page.keyboard.press('Shift+Tab');
+            await settle();
+            assert.equal(await selected(), await previous.getAttribute('id'));
+          }
+          await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        }
         if (run(2)) {
           await go('/');
           const quote = one('#passage'),

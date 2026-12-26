@@ -107,6 +107,18 @@ export function installEdition() {
     return margin.offsetHeight - offset;
   }
 
+  function dateLine(firstCenter: number, top: number, covered: number, maxTop: number) {
+    const line = Math.max(covered + 25, Math.min(firstCenter + top, innerHeight * 0.3));
+    const range = Math.min(innerHeight, maxTop);
+    const remaining = Math.max(0, maxTop - top);
+    if (remaining >= range) return line;
+    // Only the last viewport needs a moving line. End on the last row's actual
+    // centre, so wrapped titles, year gaps and the footer need no special cases.
+    const last = rows[rows.length - 1].getBoundingClientRect();
+    const finalCenter = last.top + last.height / 2 - remaining;
+    return line + (finalCenter - line) * (1 - remaining / range);
+  }
+
   let manualTop: number | undefined;
   function follow() {
     frame = 0;
@@ -115,7 +127,8 @@ export function installEdition() {
     // A pointer, click or restored bookmark wins over tiny scroll movements.
     if (manualTop !== undefined && Math.abs(top - manualTop) <= 10) return;
     manualTop = undefined;
-    const end = top > 1 && top + innerHeight >= document.documentElement.scrollHeight - 2;
+    const maxTop = document.documentElement.scrollHeight - innerHeight;
+    const end = top > 1 && top >= maxTop - 2;
     let nearest: HTMLAnchorElement | undefined;
     let distance = Infinity;
     let currentDistance = Infinity;
@@ -133,14 +146,12 @@ export function installEdition() {
         return;
       }
       const center = box.top + box.height / 2;
-      // Cap the reading line at the first row's original centre, including
-      // when only a filtered subset is visible or the window is very tall.
       target ??= years.length
         ? Math.max(80, covered + 72)
-        : Math.max(covered + 25, Math.min(center + top, innerHeight * 0.3));
+        : dateLine(center, top, covered, maxTop);
       const delta = Math.abs(center - target);
       if (selected === row) currentDistance = delta;
-      if (end || delta < distance) {
+      if ((end && years.length) || delta < distance) {
         nearest = row;
         distance = delta;
       }

@@ -39,6 +39,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
 
 <IndexLayout title={post.title} description={post.description} ogImage={post.image}
   {lang} {alternate} active="archive" reading noindex={!listed}>
+  <TableOfContents slot="shortcuts" headings={headings} lang={lang} variant="shortcut" />
   <ArticleReturn slot="heading" slug={listed ? post.slug : undefined} {english} />
   <ReadingProgress />
   <div class="post-page" id="post-top">

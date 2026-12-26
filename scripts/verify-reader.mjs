@@ -507,6 +507,40 @@ try {
           await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
           assert.equal(await one('[data-reading-return]').getAttribute('href'), '/posts/');
         }
+        if (run('keyboard')) {
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement.hash), '#main-content');
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement.innerText.trim()), '목차로 이동');
+          await shot('skip-to-contents');
+          await page.keyboard.press('Enter');
+          if (width <= 1050) {
+            assert.ok(await one('.post-mobile-toc summary').evaluate(e => e === document.activeElement));
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Tab');
+          }
+          const toc = one(width <= 1050 ? '.post-mobile-toc a' : '.post-toc ol a');
+          assert.ok(await toc.evaluate(e => e === document.activeElement), 'first section focused');
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(() => {
+            const target = document.querySelector('.post-content h2:target');
+            return target && Math.abs(target.getBoundingClientRect().top) < 90;
+          });
+          await settle();
+          const pre = one('.post-content pre');
+          await one('.code-copy').focus();
+          await page.keyboard.press('Tab');
+          await settle();
+          assert.ok(await pre.evaluate(e => {
+            const style = getComputedStyle(e);
+            return e.matches(':focus-visible') && parseFloat(style.outlineWidth) >= 2
+              && parseFloat(style.outlineOffset) <= -parseFloat(style.outlineWidth);
+          }), 'code focus outline must be within the scrollport');
+          await shot('code-focus');
+          await go('/posts/95248237-c6a4-4489-a51e-6c548c0c103c/');
+          assert.equal(await page.locator('.plain-skip').count(), 1, 'no empty TOC shortcut');
+        }
         console.log('PASS', step, width);
       } catch (error) {
         errors.push([

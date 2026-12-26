@@ -45,6 +45,7 @@ const split = Astro.slots.has('margin');
   </head>
   <body class="plain-index" data-edition={reading ? 'read' : active} data-split={split || undefined} id="top">
     <a class="plain-skip" href={split ? '#edition-start' : '#main-content'}>{english ? 'Skip to content' : '본문으로 건너뛰기'}</a>
+    <slot name="shortcuts" />
     <header class="plain-nav" data-pagefind-ignore>
       <nav aria-label={english ? 'Main navigation' : '주 메뉴'}>
         {navigation.map(item => {

@@ -8,22 +8,27 @@ import JournalNumber from './JournalNumber.astro';
 interface Props { post: PostSummary; showDescription: boolean }
 const { post, showDescription } = Astro.props;
 const date = postDate(post.pubDate, post.dateSource);
-const section = forCatalog('tech', post.category) ? '/tech/?topic=' + post.category : '/journal/';
+const english = post.lang === 'en';
+const categories = { retrospect: 'Reflections', infra: 'Infrastructure', guide: 'Guides', life: 'Life' };
+const section = english ? null
+  : forCatalog('tech', post.category) ? '/tech/?topic=' + post.category
+  : forCatalog('journal', post.category) ? '/journal/' : null;
 ---
 <header class="article-head">
   <div class="dateline" data-pagefind-ignore>
     <time datetime={date.dateTime} aria-label={date.text}>
       <JournalNumber code={publicationCode(post.pubDate)} shape="date" />
-      <span>{getYear(post.pubDate)}년</span>
+      <span>{getYear(post.pubDate)}{!english && '년'}</span>
     </time>
   </div>
   <div class="information" data-pagefind-ignore>
-    <a href={section}>{categoryLabel(post.category)}</a>
-    <span>약 {post.minutes}분</span>
+    {section ? <a href={section}>{categoryLabel(post.category)}</a>
+      : <span>{english ? categories[post.category] : categoryLabel(post.category)}</span>}
+    <span>{english ? post.minutes + ' min read' : '약 ' + post.minutes + '분'}</span>
   </div>
   <h1>{post.title}</h1>
   {showDescription && post.description.trim() && <p class="post-description">{post.description}</p>}
   {post.tags.length > 0 && <div class="post-tags" data-pagefind-ignore>
-    {post.tags.map(tag => <a href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>)}
+    {post.tags.map(tag => section ? <a href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a> : <span>#{tag}</span>)}
   </div>}
 </header>

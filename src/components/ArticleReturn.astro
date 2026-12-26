@@ -1,17 +1,19 @@
 ---
-interface Props { slug: string; }
-const { slug } = Astro.props;
+interface Props { slug?: string; english?: boolean; }
+const { slug, english } = Astro.props;
 ---
 
 <div class="article-return" data-pagefind-ignore>
-  <a href="/posts/" data-reading-return={slug}>← 전체 글로 돌아가기</a>
+  <a href={english ? '/en/posts/' : '/posts/'} data-reading-return={english ? undefined : slug}>
+    {english ? '← All posts' : '← 전체 글로 돌아가기'}
+  </a>
 </div>
 
 <script>
   import { installArticleReturn } from '../scripts/reading-visit';
   import { readingSection } from '../lib/catalog-navigation';
   const section = readingSection(new URLSearchParams(location.search).get('from'));
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.plain-nav [data-section]')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('html:lang(ko) .plain-nav [data-section]')) {
     if (link.dataset.section === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }

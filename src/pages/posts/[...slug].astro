@@ -1,16 +1,7 @@
 ---
-import { getCollection } from 'astro:content';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import IndexLayout from '../../layouts/IndexLayout.astro';
-import ReadingHeader from '../../components/ReadingHeader.astro';
-import { contact } from '../../data/about';
-import '../../styles/reading-edition.css';
 import PostArticle from '../../components/PostArticle.astro';
-import ArticleReturn from '../../components/ArticleReturn.astro';
-import { loadEntries, toSummary } from '../../lib/collection';
+import { loadEntries } from '../../lib/collection';
 import { parseEntryId } from '../../lib/posts';
-import { translationHref } from '../../lib/i18n';
-import { isListedCategory } from '../../lib/categories';
 
 export async function getStaticPaths() {
   const entries = await loadEntries('ko');
@@ -19,31 +10,5 @@ export async function getStaticPaths() {
     props: { entry },
   }));
 }
-
-const { entry } = Astro.props;
-const post = toSummary(entry);
-const allEntries = await getCollection('posts', ({ data }) => !data.draft);
-const slug = parseEntryId(entry.id).slug;
-// current는 이 페이지의 언어(ko), href는 반대 언어(en)로 갈 곳.
-const altLocale = { current: 'ko' as const, href: translationHref(slug, 'en', allEntries) };
-const edited = 'articlePresentation' in entry.data && entry.data.articlePresentation === 'edited';
-const metadata = { title: post.title, description: post.description, ogImage: entry.data.image };
 ---
-{isListedCategory(post.category) ? (
-  <IndexLayout {...metadata} active="archive" alternate={altLocale.href} reading>
-    <ArticleReturn slot="heading" {slug} />
-    <PostArticle {entry} lang="ko">
-      <ReadingHeader slot="masthead" {post} showDescription={!edited} />
-      <div slot="after-content" class="reader-contact" data-pagefind-ignore>
-        <a href="/about/">글쓴이 소개</a>
-        <a href={'mailto:' + contact + '?subject=' + encodeURIComponent(post.title)}>이 글에 관해 메일 쓰기 ↗</a>
-      </div>
-    </PostArticle>
-    <ArticleReturn {slug} />
-  </IndexLayout>
-) : (
-  <BaseLayout {...metadata} active="archive" {altLocale} noindex>
-    <PostArticle {entry} lang="ko" />
-    <ArticleReturn {slug} />
-  </BaseLayout>
-)}
+<PostArticle entry={Astro.props.entry} />

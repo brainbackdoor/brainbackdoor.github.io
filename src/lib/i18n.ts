@@ -1,10 +1,5 @@
 import { parseEntryId } from './posts';
-
-export interface AltLocale {
-  /** 지금 페이지의 언어. 반대 언어로 갈 href와 짝이다. */
-  current: 'ko' | 'en';
-  href: string;
-}
+import { isListedCategory } from './categories';
 
 /**
  * 전환 대상 언어에 이 글의 번역이 있으면 그 글의 URL을, 없으면 그 언어의
@@ -15,12 +10,12 @@ export interface AltLocale {
 export function translationHref(
   slug: string,
   targetLang: 'ko' | 'en',
-  entries: { id: string }[],
+  entries: { id: string; data: { category: string } }[],
 ): string {
   const prefix = targetLang === 'ko' ? '' : '/en';
   const hasTranslation = entries.some((e) => {
     const parsed = parseEntryId(e.id);
-    return parsed.lang === targetLang && parsed.slug === slug;
+    return isListedCategory(e.data.category) && parsed.lang === targetLang && parsed.slug === slug;
   });
   return hasTranslation ? `${prefix}/posts/${slug}` : `${prefix}/posts`;
 }

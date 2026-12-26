@@ -1,6 +1,6 @@
 /** Run on Astro's static output after pnpm build. No client or network required. */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2] || 'dist';
@@ -89,6 +89,25 @@ for (const slug of publicSlugs) {
   assert.ok(!detail.includes('class="post-author"') && detail.includes('href="/about/"'));
   assert.match(detail, /href="mailto:[^"]+\?subject=[^"]+"/);
   assert.ok(detail.includes('id="reading-progress"') && detail.includes('id="post-top"'));
+}
+
+// Visibility controls discovery, never the reading surface.
+for (const folder of ['posts', 'en/posts']) {
+  for (const dir of readdirSync(join(root, folder), { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const detail = page(folder + '/' + dir.name);
+    if (detail.includes('data-target=') && !detail.includes('<article')) continue;
+    const outside = detail.replace(/<div class="prose post-content"[^>]*>.*?<\/article>/s, '');
+    assert.ok(detail.includes('data-edition="read"'), 'every article uses the same layout');
+    assert.doesNotMatch(outside, /씨유|class="site-brand|class="post-author/);
+    assert.equal(detail.split('data-number="date"').length - 1, 1);
+    if (folder === 'posts') assert.deepEqual(menu(detail), menu(home));
+    if (folder === 'posts' && !publicSlugs.includes(dir.name)) {
+      assert.match(detail, /name="robots" content="noindex"/);
+      assert.match(detail, /data-pagefind-ignore="all"/);
+      assert.doesNotMatch(outside, /class="(?:related-post|adjacent-nav)|<a[^>]*>라이프<\/a>/);
+    }
+  }
 }
 
 // A direct article may be unlisted, but its existing aliases must still work.

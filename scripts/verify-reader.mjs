@@ -77,6 +77,17 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('reading')) {
+          await go('/posts/tcp-error-recovery/');
+          // The same palette must reach the static SVG and its hydrated Canvas.
+          const colors = await one('.post-content').evaluate((node) => {
+            const style = getComputedStyle(node);
+            return ['plot', 'blue', 'green', 'red'].map(key =>
+              style.getPropertyValue('--color-figure-' + key).trim().toLowerCase());
+          });
+          assert.deepEqual(colors, ['#f8f9fa', '#228be6', '#12b886', '#fa5252']);
+          await shot('reading');
+        }
         if (run(1)) {
           await go('/');
           const first = await selected(),

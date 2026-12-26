@@ -16,7 +16,7 @@ const entry = source === 'curricula';
   <a slot="heading" href="/curricula/">교육</a>
   <div slot="margin" class="syllabus">
     <p>{course.category}</p>
-    <h1>{entry ? <a href={course.href + '/'}>{course.title}</a> : course.title}</h1>
+    <h1>{course.title}</h1>
     <p>{course.topics.join(' · ')}</p>
     <ul role="list" class="links" aria-label="과정 안내">
       {courseGuides.map(guide => <li><a {...courseArticle(guide.href, source)}>{guide.label}</a></li>)}

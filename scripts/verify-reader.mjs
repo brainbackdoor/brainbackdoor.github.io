@@ -302,6 +302,21 @@ try {
             ['/tech/infra/', 'infra'],
           ]) {
             await go(path);
+            const title = one('.syllabus h1');
+            assert.equal(await title.innerText(), '인프라공방');
+            assert.equal(await title.locator('a, button, [tabindex]').count(), 0, 'duplicate course link');
+            assert.equal(await title.evaluate(e => getComputedStyle(e).color), 'rgb(35, 59, 187)');
+            for (const id of ['resources', 'mission']) {
+              const link = one('.syllabus nav a[href="#' + id + '"]');
+              if (touch) await link.tap();
+              else await link.press('Enter');
+              await page.waitForFunction(id => {
+                const heading = document.getElementById(id).getBoundingClientRect();
+                return location.hash === '#' + id && heading.top >= 0 && heading.top < innerHeight
+                  && document.querySelector('.syllabus nav [aria-current]')?.hash === '#' + id;
+              }, id);
+            }
+            await go(path);
             const guides = page.locator('.syllabus a[id^=post-]');
             assert.deepEqual(await guides.allTextContents(), ['학습 목표', '미션 진행방법']);
             for (const [s, n] of [

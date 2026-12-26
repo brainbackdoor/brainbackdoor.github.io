@@ -66,10 +66,6 @@
   margin: 12px 0;
   color: var(--accent);
 }
-.syllabus h1 a:hover {
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.1em;
-}
 .syllabus .links a {
   color: var(--accent);
   font-weight: 580;

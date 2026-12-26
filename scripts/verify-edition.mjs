@@ -153,6 +153,20 @@ const inventory = JSON.parse(
 );
 const publicPaths = publicSlugs.map((slug) => '/posts/' + slug);
 const sitemap = readFileSync(join(root, 'sitemap-0.xml'), 'utf8');
+const missing = readFileSync(join(root, '404.html'), 'utf8');
+assert.deepEqual(menu(missing), menu(home));
+assert.ok(!missing.includes('aria-current='));
+assert.match(missing, /<h1\b[^>]*>[^]*?404[^]*?페이지를 찾을 수 없습니다[^]*?<\/h1>/);
+assert.match(missing, /name="robots" content="noindex"/);
+assert.match(missing, /data-pagefind-ignore="all"/);
+assert.doesNotMatch(missing, /data-pagefind-body/);
+assert.ok(!missing.includes('rel="canonical"') && !missing.includes('property="og:url"'),
+  'a missing page has no canonical address');
+assert.match(home, /rel="canonical"/);
+assert.doesNotMatch(sitemap, /<loc>https?:\/\/[^/]+\/404(?:\.html)?\/?<\/loc>/);
+const recovery = missing.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1];
+assert.ok(recovery?.includes('href="/"') && recovery.includes('href="/search/"'));
+assert.equal(verifyShare(missing), '/og/default.png');
 const rss = readFileSync(join(root, 'rss.xml'), 'utf8');
 const pathOf = (value) => decodeURIComponent(new URL(value).pathname).replace(/\/$/, '');
 const indexed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)]

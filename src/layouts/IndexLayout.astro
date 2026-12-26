@@ -10,6 +10,7 @@ interface Props {
   active?: NavKey;
   lang?: 'ko' | 'en';
   noindex?: boolean;
+  hasCanonical?: boolean;
   heading?: string;
   count?: number;
   ogImage?: string;
@@ -29,7 +30,7 @@ const split = Astro.slots.has('margin');
 <!doctype html>
 <html lang={lang} data-pagefind-ignore={noindex ? 'all' : undefined}>
   <head>
-    <SiteMetadata {title} {description} {lang} {noindex} {ogImage} tone="journal" />
+    <SiteMetadata {title} {description} {lang} {noindex} {ogImage} hasCanonical={Astro.props.hasCanonical} tone="journal" />
     {!english && active !== 'curricula' && <style is:inline>
       @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
         @view-transition { navigation: auto; }

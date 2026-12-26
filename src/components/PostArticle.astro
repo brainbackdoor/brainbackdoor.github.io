@@ -15,6 +15,7 @@ import RelatedPosts from './RelatedPosts.astro';
 import AdjacentNav from './AdjacentNav.astro';
 import ReadingProgress from './ReadingProgress.astro';
 import CodeCopyButton from './CodeCopyButton.astro';
+import ImageViewer from './ImageViewer.astro';
 import { loadEntries, loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
 import { repeatsOpening } from '../lib/article-opening';
@@ -66,6 +67,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
     </div>
   </div>
   <CodeCopyButton lang={lang} />
+  <ImageViewer lang={lang} />
   <ArticleReturn slug={listed ? post.slug : undefined} {english} />
 </IndexLayout>
 

@@ -166,6 +166,78 @@ try {
           assert.ok(await controlsMatch());
           await page.setViewportSize({ width, height });
         }
+        if (run('zoom')) {
+          page.setDefaultTimeout(15000);
+          for (const [slug, id] of [
+            ['b065c018-114e-4897-9a53-98115cd9b382', 'fa757519-282a-4adf-b013-2620ebb11c20'],
+            ['6c414539-eeb5-402c-a18e-3eb02209e487', '0999e034-1688-44fe-8155-616b2e1ec3e7'],
+          ]) {
+            await go('/posts/' + slug + '/');
+            const trigger = page.locator('[id="' + id + '"] button');
+            assert.equal(await trigger.count(), 1, 'technical image needs an original-size control');
+            assert.equal(await page.locator('.post-content details .image-zoom').count(), 0);
+            const image = trigger.locator('img');
+            await trigger.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await image.evaluate(e => e.decode());
+            await settle();
+            const y = await page.evaluate(() => scrollY);
+            const name = slug.startsWith('b065') ? 'settings' : 'docker';
+            await shot(name);
+            if (touch) {
+              const box = await image.boundingBox();
+              await image.tap({ position: { x: box.width * 0.65, y: box.height / 2 } });
+            } else await trigger.press('Enter');
+            const viewer = page.getByRole('dialog');
+            const original = viewer.locator('img');
+            await original.evaluate(e => e.decode());
+            assert.equal(await original.evaluate(e => e.currentSrc), await image.evaluate(e => e.currentSrc));
+            assert.ok(await original.getAttribute('alt'));
+            assert.ok(await original.evaluate(e =>
+              e.clientWidth === e.naturalWidth && e.clientHeight === e.naturalHeight));
+            assert.ok(await viewer.evaluate(e => e.matches(':modal')));
+            const area = viewer.locator('[tabindex="0"]');
+            await settle();
+            assert.ok(await area.evaluate((e, ratio) => {
+              const max = e.scrollWidth - e.clientWidth;
+              const target = Math.min(max, e.scrollWidth * ratio - e.clientWidth / 2);
+              return Math.abs(e.scrollLeft - target) < 12;
+            }, touch ? 0.65 : 0.5), 'center the selected detail');
+            await shot(name + '-original');
+            assert.ok(await area.evaluate(e => {
+              e.scrollLeft = e.scrollWidth;
+              return e.scrollLeft > 0;
+            }));
+
+            if (touch) await viewer.getByRole('button', { name: '닫기' }).tap();
+            else await page.keyboard.press('Escape');
+            await settle();
+            assert.equal(await viewer.count(), 0);
+            assert.equal(await page.evaluate(() => scrollY), y);
+            assert.ok(await trigger.evaluate(e => e === document.activeElement));
+            await trigger.click();
+            await viewer.getByRole('button', { name: '닫기' }).click();
+            assert.equal(await page.evaluate(() => scrollY), y);
+            await settle();
+            const reopened = await trigger.evaluate(async button => {
+              const dialog = document.querySelector('#image-viewer');
+              button.click();
+              const closed = new Promise(resolve =>
+                dialog.addEventListener('close', resolve, { once: true }));
+              dialog.close();
+              button.click();
+              await closed;
+              const stillVisible = dialog.open && !!dialog.querySelector('img');
+              dialog.close();
+              return stillVisible;
+            });
+            assert.ok(reopened, 'closing a previous preview should not clear the new image');
+          }
+          for (const route of ['2024-retrospect', 'tcp-error-recovery']) {
+            await go('/posts/' + route + '/');
+            assert.equal(await page.locator('.image-zoom').count(), 0, route);
+          }
+          page.setDefaultTimeout(4500);
+        }
         if (run(1)) {
           await go('/');
           const first = await selected(),

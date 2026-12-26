@@ -67,7 +67,7 @@ const posts = await loadPosts('ko');
 </style>
 
 <script>
-  import { searchExcerpt, type SearchHit } from '../lib/search-excerpt';
+  import { searchExcerpts, type SearchHit } from '../lib/search-excerpt';
   import { displayCount } from '../scripts/edition';
 
   const field = document.querySelector<HTMLInputElement>('#query')!;
@@ -147,6 +147,7 @@ const posts = await loadPosts('ko');
         return [link.pathname.replace(/\/$/, ''), row] as const;
       }));
       const matches = new Map<string, HTMLLIElement>();
+      const hits: SearchHit[] = [];
       for (const result of ranked) {
         const path = new URL(result.url, location.href).pathname.replace(/\/$/, '');
         const source = rows.get(path);
@@ -156,7 +157,12 @@ const posts = await loadPosts('ko');
         const link = row.querySelector('a')!;
         link.search = new URLSearchParams({from: 'search', q: query}).toString();
         const title = result.meta?.title || link.querySelector('span')?.textContent || '';
-        const words = searchExcerpt(result.content, title, result.locations, query);
+        hits.push({ ...result, meta: { title } });
+      }
+
+      const excerpts = searchExcerpts(hits, query);
+      const matchedRows = [...matches.values()];
+      for (const [i, words] of excerpts.entries()) {
         if (!words.length) continue;
         const excerpt = document.createElement('small');
         words.forEach(({ text, match }) => {
@@ -166,9 +172,9 @@ const posts = await loadPosts('ko');
             excerpt.append(mark);
           } else excerpt.append(text);
         });
-        link.append(excerpt);
+        matchedRows[i].querySelector('a')!.append(excerpt);
       }
-      list?.replaceChildren(...matches.values());
+      list?.replaceChildren(...matchedRows);
       results.hidden = matches.size === 0;
       displayCount(count, matches.size);
       count.hidden = false;

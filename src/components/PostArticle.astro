@@ -17,6 +17,7 @@ import ReadingProgress from './ReadingProgress.astro';
 import CodeCopyButton from './CodeCopyButton.astro';
 import { loadEntries, loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
+import { repeatsOpening } from '../lib/article-opening';
 import { nextReadings } from '../lib/reading-order';
 import '../styles/post-content.css';
 
@@ -32,6 +33,7 @@ const listed = isListedCategory(post.category);
 const target = english ? 'ko' : 'en';
 const alternate = translationHref(post.slug, target, await loadEntries(target));
 const edited = 'articlePresentation' in entry.data && entry.data.articlePresentation === 'edited';
+const repeated = listed && !english && repeatsOpening(post.description, entry.body ?? '');
 const pool = listed ? await loadPosts(lang) : [];
 const { prev, next } = adjacentPosts(post, pool);
 const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, pool);
@@ -45,7 +47,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
   <div class="post-page" id="post-top">
     <div class="reading-layout">
       <article class="post-article" data-pagefind-body>
-        <ReadingHeader {post} showDescription={!edited} />
+        <ReadingHeader {post} showDescription={!edited && !repeated} />
         <TableOfContents headings={headings} lang={lang} variant="mobile" />
         <div class="prose post-content">
           <Content />

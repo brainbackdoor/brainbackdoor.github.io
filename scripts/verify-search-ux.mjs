@@ -88,6 +88,24 @@ try {
     await click(clear);
     await expectReset();
 
+    await submit('TCP 성능');
+    const excerpts = (await rows.locator('small').allTextContents()).slice(0, 3);
+    assert.equal(new Set(excerpts).size, 3);
+    assert.ok(excerpts.every(text => text.includes('TCP') && !text.includes('완벽가이드')));
+    await shot('distinct');
+    for (const [slug, duplicate] of [
+      ['623ea5b7-3623-4843-9926-8b29e76b9b71', true],
+      ['7b4ef2a7-32e3-4b8e-b243-ec88a5e38708', true],
+      ['tcp-error-recovery', false],
+    ]) {
+      await page.goto(new URL('/posts/' + slug + '/', search).href);
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('.post-description').count(), duplicate ? 0 : 1);
+      assert.ok(await page.locator('meta[name=description]').getAttribute('content'));
+      assert.ok(await page.locator('.post-content').innerText());
+      await shot(slug.slice(0, 5));
+    }
+
     let release;
     const gate = new Promise((resolve) => { release = resolve; });
     await page.route('**/pagefind/pagefind.js', async (route) => {

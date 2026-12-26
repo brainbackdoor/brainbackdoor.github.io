@@ -23,13 +23,13 @@
 .post-content li > ul, .post-content li > ol { margin: 10px 0; }
 .post-content hr { border: 0; border-top: 1px solid var(--color-border); margin: 36px 0; }
 .post-content table { display: block; overflow-x: auto; max-width: 100%; width: max-content; border-collapse: collapse; font-size: 14px; line-height: 1.8; text-align: left; margin: 28px 0; scrollbar-width: thin; }
-.post-content th { font-weight: 600; background: #f3f7fc; }
+.post-content th { font-weight: 600; background: var(--color-code-surface); }
 .post-content td, .post-content th { padding: 14px; border-bottom: 1px solid var(--color-border); vertical-align: top; min-width: 110px; }
-.post-content .code-block { background: #f2f6fb; border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; margin: 26px 0; }
+.post-content .code-block { background: var(--color-sunken); border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; margin: 26px 0; }
 .post-content .code-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); color: var(--color-ink-muted); font-size: 11px; line-height: 1.5; }
-.post-content .code-copy { min-width: 48px; padding: 5px 10px; font: inherit; color: var(--color-ink); background: white; border: 1px solid #c9d8e9; border-radius: 4px; cursor: pointer; }
+.post-content .code-copy { min-width: 48px; padding: 5px 10px; font: inherit; color: var(--color-ink); background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 4px; cursor: pointer; }
 .post-content .code-copy:hover { color: var(--color-accent); border-color: var(--color-accent); }
-.post-content pre, .post-content pre.astro-code { overflow: auto; max-width: 100%; padding: 19px 18px; margin: 26px 0; font-family: var(--font-code); font-size: 12px; line-height: 1.95; background: #f2f6fb !important; border-radius: 6px; tab-size: 2; scrollbar-width: thin; white-space: pre; word-break: normal; overflow-wrap: normal; }
+.post-content pre, .post-content pre.astro-code { overflow: auto; max-width: 100%; padding: 19px 18px; margin: 26px 0; font-family: var(--font-code); font-size: 12px; line-height: 1.95; background: var(--color-sunken); border-radius: 6px; tab-size: 2; scrollbar-width: thin; white-space: pre; word-break: normal; overflow-wrap: normal; }
 .post-content .code-block pre { margin: 0; border-radius: 0; }
 .post-content pre code { background: none; padding: 0; color: inherit; font-size: inherit; border-radius: 0; white-space: inherit; }
 .post-content .notion-callout { padding: 16px 20px; border-left: 3px solid var(--color-accent); border-radius: 0 6px 6px 0; background: var(--color-sunken); font-size: inherit; line-height: inherit; }

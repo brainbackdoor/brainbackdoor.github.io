@@ -91,25 +91,80 @@ try {
         if (run('materials')) {
           await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
           const surface = (selector) => one(selector).evaluate(e => getComputedStyle(e).backgroundColor);
-          assert.equal(await surface('.post-content th'), await surface('.code-toolbar'));
+          const tableColor = await surface('.post-content th');
+          assert.equal(await page.locator('.post-content pre').count(), 0, 'speech is prose');
+          const speech = page.locator('.post-content blockquote');
+          assert.deepEqual(await speech.allTextContents(), Array(2).fill(
+            '나는 3점이야. 아침에 지하철에 사람들이 너무 많아서 콩나물이 되어버린것 같아',
+          ));
+          assert.ok(await speech.evaluateAll(nodes => nodes.every(e =>
+            e.scrollWidth <= e.clientWidth && e.previousElementSibling.previousElementSibling.textContent === '씨유')));
+          await speech.first().evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await shot('dialogue');
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          assert.equal(await surface('.code-toolbar'), tableColor);
           assert.equal(await surface('.code-block pre'), 'rgb(247, 244, 236)');
           assert.equal(await surface('.code-block'), await surface('.code-block pre'));
           assert.equal(await surface('.code-copy'), await surface('body'));
           assert.equal(await one('.code-copy').evaluate(e => getComputedStyle(e).borderColor),
             await one('.code-block').evaluate(e => getComputedStyle(e).borderColor));
+          const blocks = page.locator('.code-block');
+          const controlsMatch = () => blocks.evaluateAll(nodes => nodes.every(block => {
+            const pre = block.querySelector('pre');
+            return block.querySelector('.code-wrap').hidden === (pre.scrollWidth <= pre.clientWidth);
+          }));
+          const index = await blocks.evaluateAll(nodes => nodes.findIndex(block => {
+            const e = block.querySelector('pre');
+            return e.clientWidth && e.scrollWidth > e.clientWidth + 2;
+          }));
+          assert.ok(index >= 0);
+          const block = blocks.nth(index);
+          const directions = () => block.locator('.code-direction').textContent();
+          const toggle = block.locator('.code-wrap');
+          const copy = block.locator('.code-copy');
+          const pre = block.locator('pre');
+          const text = await pre.textContent();
+          assert.equal(await page.locator('.code-wrap').count(), await blocks.count());
+          assert.ok(await controlsMatch());
+          await pre.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await shot('code-scroll');
+          assert.equal(await directions(), '→');
+          await pre.evaluate(e => { e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2; });
+          await settle();
+          assert.equal(await directions(), '↔');
+          await pre.evaluate(e => { e.scrollLeft = e.scrollWidth; });
+          await settle();
+          assert.equal(await directions(), '←');
+          assert.equal(await page.evaluate(() => window.scrollX), 0);
+          if (touch) await toggle.tap();
+          else await toggle.press('Enter');
+          await settle();
+          assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+          assert.equal(await directions(), '');
+          assert.ok(await pre.evaluate(e => e.clientWidth === e.scrollWidth));
+          assert.equal(await pre.textContent(), text);
+          await shot('code-wrap');
           // Keep real clipboard contents intact while checking both outcomes.
           await page.evaluate(() => {
             Object.defineProperty(navigator, 'clipboard', { value: {
               writeText: async text => { window.copied = text; },
             } });
           });
-          await one('.code-copy').click();
-          assert.equal(await page.evaluate(() => window.copied), await one('pre code').textContent());
+          await copy.click();
+          assert.equal(await page.evaluate(() => window.copied), text);
           await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error(); }; });
-          await one('.code-copy').click();
-          assert.equal(await page.evaluate(() => getSelection().toString()), await one('pre code').textContent());
-          assert.equal(await one('.code-copy').innerText(), '선택됨');
+          await copy.click();
+          assert.equal(await page.evaluate(() => getSelection().toString()), text);
+          assert.equal(await copy.innerText(), '선택됨');
+          await toggle.click();
+          await settle();
+          assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+          assert.equal(await directions(), '→');
           await shot('materials');
+          await page.setViewportSize({ width: width > 600 ? 390 : 1280, height });
+          await settle();
+          assert.ok(await controlsMatch());
+          await page.setViewportSize({ width, height });
         }
         if (run(1)) {
           await go('/');

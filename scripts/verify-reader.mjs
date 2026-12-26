@@ -556,6 +556,40 @@ try {
           await go('/posts/95248237-c6a4-4489-a51e-6c548c0c103c/');
           assert.equal(await page.locator('.plain-skip').count(), 1, 'no empty TOC shortcut');
         }
+        if (run('profile')) {
+          await go('/about/');
+          const mail = one('.profile-mail');
+          assert.match(await mail.innerText(), /강의·협업 문의/);
+          assert.equal(await mail.getAttribute('href'), await one('.contact-mail').getAttribute('href'));
+          assert.equal(await page.locator('[data-toc]').count(), 7);
+          await shot('profile-first');
+          for (const [id, text] of [
+            ['culture', '개발 문화'], ['projects', '사업·프로젝트'], ['activity', '강의·대외활동'],
+          ]) {
+            const link = one('#intro a[href="#' + id + '"]');
+            assert.ok((await link.innerText()).includes(text));
+            assert.ok(await link.evaluate(e => {
+              const r = e.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight && r.height > 0 && e.getClientRects().length === 1;
+            }), 'one visible link in the first viewport: ' + text);
+            if (touch) await link.tap();
+            else await link.press('Enter');
+            await page.waitForFunction(id => {
+              const current = document.querySelector('[data-toc][aria-current]');
+              const y = document.getElementById(id).getBoundingClientRect().top;
+              return location.hash === '#' + id && current?.hash === location.hash && y >= 0 && y < 65;
+            }, id);
+            if (id === 'activity') await shot('profile-activity');
+            await go('/about/');
+          }
+          if (width <= 760) {
+            const summary = one('.profile-toc summary');
+            if (touch) await summary.tap();
+            else await summary.press('Enter');
+            await shot('profile-expanded');
+            assert.ok(await one('.profile-toc').evaluate(e => e.open));
+          }
+        }
         console.log('PASS', step, width);
       } catch (error) {
         errors.push([

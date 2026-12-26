@@ -104,6 +104,25 @@
 .about-section:focus-visible .section-label {
   color: var(--accent);
 }
+.about-intro-copy a {
+  display: inline-block;
+  max-width: 100%;
+}
+.intro-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 4vw, 28px);
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.intro-links a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}
 .about-intro-copy {
   text-wrap: pretty;
   font-size: clamp(17px, 1.48vw, 21px);

@@ -1,0 +1,170 @@
+/** After pnpm build, with playwright and Chromium available:
+ * node scripts/verify-reader.mjs [all|step] [dist] [optional screenshot directory]
+ * The static site is served to a real browser with all outside requests blocked.
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { join, resolve, sep } from 'node:path';
+import { statSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const [step = 'all', directory = 'dist', shots] = process.argv.slice(2);
+const root = resolve(directory);
+const site = 'https://edition.test';
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+try {
+  await Promise.all(
+    [
+      [1280, 900],
+      [768, 1024],
+      [390, 844],
+      [320, 740],
+    ].map(async ([width, height]) => {
+      const reduced = width === 320,
+        touch = width === 390;
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: touch,
+        reducedMotion: reduced ? 'reduce' : 'no-preference',
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(4500);
+      page.on('pageerror', (error) => errors.push([width, error.message]));
+      await page.route('**/*', (route) => {
+        const u = new URL(route.request().url());
+        if (u.origin !== site) return route.abort();
+        let path = resolve(root, '.' + decodeURIComponent(u.pathname));
+        if (path !== root && !path.startsWith(root + sep)) return route.abort();
+        if (statSync(path, { throwIfNoEntry: false })?.isDirectory())
+          path = join(path, 'index.html');
+        return statSync(path, { throwIfNoEntry: false })?.isFile()
+          ? route.fulfill({ path })
+          : route.fulfill({ status: 404, body: 'Not found' });
+      });
+      const run = (n) => step === 'all' || step === String(n);
+      const one = (s) => page.locator(s).first();
+      const settle = () =>
+        page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((ok) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(() => ok())),
+            ),
+          );
+        });
+      const go = async (path) => {
+        let response = await page.goto(site + path);
+        assert.equal(response.status(), 200);
+        await settle();
+      };
+      const scroll = async (y) => {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await settle();
+      };
+      const shot = async (name) => {
+        await settle();
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          'overflow ' + name,
+        );
+        if (shots)
+          await page.screenshot({
+            path: join(shots, name + width + '.png'),
+            animations: 'disabled',
+          });
+      };
+      const selected = () => one('[data-selected]').getAttribute('id');
+      try {
+        if (run(1)) {
+          await go('/');
+          const first = await selected(),
+            date = one('[data-poster] svg:visible');
+          const size = async () => (await date.boundingBox()).width;
+          const full = await size();
+          for (const y of [2, 8]) {
+            await scroll(y);
+            assert.equal(await selected(), first, 'small scroll jumps to another post');
+          }
+          await scroll(115);
+          const mid = await size();
+          await scroll(265);
+          const end = await size();
+          if (touch)
+            assert.ok(
+              full > mid && mid > end && end > full * 0.4,
+              'sticky date should shrink progressively',
+            );
+          else assert.equal(end, full);
+          await shot('scroll');
+          await scroll(0);
+          assert.equal(await size(), full);
+          if (width === 1280) {
+            const second = page.locator('.post-index a').nth(1);
+            const y = await second.evaluate((e) => {
+              const r = e.getBoundingClientRect(),
+                a = document.querySelector('.post-index a').getBoundingClientRect();
+              return Math.round((r.top + r.bottom - a.top - a.bottom) / 4);
+            });
+            await scroll(y - 4);
+            const before = await selected();
+            await scroll(y + 2);
+            assert.equal(await selected(), before, 'boundary oscillation');
+            await scroll(y + 18);
+            assert.notEqual(await selected(), before);
+          }
+          const link = page.locator('.post-index a').nth(6);
+          const id = await link.getAttribute('id');
+          await link.click();
+          await page.waitForSelector('.article-head');
+          await one('[data-reading-return]').click();
+          await page.waitForSelector('.post-index');
+          await page.waitForFunction(
+            (key) => document.querySelector('[data-selected]')?.id === key,
+            id,
+          );
+          await go('/journal/');
+          await shot('journal');
+          assert.ok(
+            await page.evaluate(
+              () =>
+                parseFloat(getComputedStyle(document.querySelector('.post-year-label')).fontSize) <=
+                17,
+            ),
+            'year label too strong',
+          );
+          for (const year of ['2020', '2018', '2025']) {
+            await one('[data-years] a[href="#year-' + year + '"]').click();
+            await settle();
+            assert.equal(
+              await one('[data-years] [aria-current]').getAttribute('href'),
+              '#year-' + year,
+            );
+            assert.ok(
+              await one('#year-' + year + ' a').evaluate((e) => {
+                const r = e.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight;
+              }),
+            );
+          }
+        }
+        // NEXT
+        console.log('PASS', step, width);
+      } catch (error) {
+        errors.push([
+          width,
+          page.url(),
+          error.message.slice(0, 210),
+          error.stack.split('\n').find((l) => l.includes('verify-reader')),
+        ]);
+      } finally {
+        await page.close();
+      }
+    }),
+  );
+} finally {
+  await browser.close();
+}
+if (errors.length) {
+  console.error(errors);
+  process.exitCode = 1;
+}

@@ -264,7 +264,7 @@
   .plain-index:is([data-edition='home'], [data-edition='journal']) .index-margin {
     padding: 12px 0 15px;
     margin-bottom: 10px;
-    top: 0;
+    top: var(--poster-offset, 0);
     z-index: 3;
     background: var(--paper);
     position: sticky;
@@ -280,6 +280,8 @@
   }
   .number-poster [data-number]:not([data-number='square']) {
     display: block;
+    transform-origin: center bottom;
+    transform: scale(var(--poster-scale, 1));
   }
   .post-index a {
     font-size: 17px;
@@ -414,6 +416,16 @@
 .edition-years [aria-current] {
   font-weight: 730;
 }
+[data-edition='journal'] .post-year-label {
+  font-size: 16px;
+  font-weight: 580;
+  letter-spacing: -.02em;
+  color: var(--muted);
+  line-height: 1.4;
+}
+[data-edition='journal'] .post-year + .post-year {
+  border-top: 1px solid var(--rule);
+}
 [data-edition='journal'] .post-year {
   scroll-margin-top: 34px;
 }
@@ -495,6 +507,11 @@
     margin-bottom: 6px;
   }
   [data-edition='journal'] :is(.post-index a, .post-year) {
-    scroll-margin-top: 175px;
+    scroll-margin-top: 126px;
   }
+}
+
+/* The expanded year controls still need their full clearance without motion. */
+@media (max-width:760px) and (prefers-reduced-motion:reduce) {
+  [data-edition='journal'] :is(.post-index a, .post-year) { scroll-margin-top: 175px; }
 }

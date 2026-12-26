@@ -43,6 +43,7 @@ function restoreVisit(visit: ReadingVisit) {
   if (!row || row.getClientRects().length === 0) return;
   if (visit.keyboard) row.focus({ preventScroll: true });
   window.scrollTo({ top: window.scrollY + row.getBoundingClientRect().top - visit.top, behavior: 'instant' });
+  row.dispatchEvent(new Event('reading-restored'));
 }
 
 /** Called once after the source page has laid out its list or selected flower. */

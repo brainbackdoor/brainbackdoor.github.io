@@ -13,6 +13,11 @@ export interface TopicSection {
   items: { label: string; href: string }[];
 }
 
+export const courseGuides: MissionLink[] = [
+  { label: '학습 목표', href: '/posts/c9941281-9ebf-4a58-b295-3638c22117b1' },
+  { label: '미션 진행방법', href: '/posts/179d8510-f605-4420-9eaa-80410079e077' },
+];
+
 export const missions: Mission[] = [
   {
     id: 'subway',
@@ -24,7 +29,6 @@ export const missions: Mission[] = [
       { label: '화면 응답 개선하기', href: '/posts/80dbc9d7-ba32-4220-9b39-b536172264f2' },
     ],
     links: [
-      { label: '미션 안내', href: '/tech/infra' },
       { label: '실습 저장소', href: 'https://github.com/brainbackdoor/subway-map' },
     ],
   },
@@ -38,7 +42,6 @@ export const missions: Mission[] = [
       { label: '조회 성능 개선하기', href: '/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708' },
     ],
     links: [
-      { label: '미션 안내', href: '/tech/infra' },
       { label: '실습 저장소', href: 'https://github.com/brainbackdoor/infra-workshop' },
     ],
   },

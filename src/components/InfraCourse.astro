@@ -2,9 +2,9 @@
 import IndexLayout from '../layouts/IndexLayout.astro';
 import MissionCard from './MissionCard.astro';
 import TopicSection from './TopicSection.astro';
-import { missions, sections } from '../data/infra';
+import { courseGuides, missions, sections } from '../data/infra';
 import { curricula } from '../data/curricula';
-import type { CourseSource } from '../lib/catalog-navigation';
+import { courseArticle, type CourseSource } from '../lib/catalog-navigation';
 import '../styles/curricula.css';
 
 interface Props { source: CourseSource }
@@ -18,6 +18,9 @@ const entry = source === 'curricula';
     <p>{course.category}</p>
     <h1>{entry ? <a href={course.href + '/'}>{course.title}</a> : course.title}</h1>
     <p>{course.topics.join(' · ')}</p>
+    <ul role="list" class="links" aria-label="과정 안내">
+      {courseGuides.map(guide => <li><a {...courseArticle(guide.href, source)}>{guide.label}</a></li>)}
+    </ul>
     <nav aria-label="과정 목차">
       <a href="#mission">실습 미션</a>
       <a href="#resources">참고자료</a>

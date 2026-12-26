@@ -235,6 +235,9 @@
   font-weight: 640;
   scroll-margin-block: 30px;
 }
+[data-edition='tech'] .post-index a > span {
+  text-wrap: balance;
+}
 .post-index time {
   font-size: 16px;
   font-weight: 580;

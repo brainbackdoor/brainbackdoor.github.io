@@ -3,6 +3,7 @@ import { articleSlug, catalogReturn } from '../lib/catalog-navigation';
 interface ReadingVisit {
   rowId: string;
   top: number;
+  stickyScroll?: number;
   keyboard: boolean;
   source: string;
   article: string;
@@ -38,11 +39,20 @@ function focusedRow(rowId: string) {
   return row.matches('a, button, [tabindex]') ? row : row.querySelector<HTMLElement>('a, button, [tabindex]') ?? row;
 }
 
+function pinnedGuide(row: Element) {
+  const margin = row.closest('.index-margin');
+  return margin && getComputedStyle(margin).position === 'sticky';
+}
+
 function restoreVisit(visit: ReadingVisit) {
   const row = focusedRow(visit.rowId);
   if (!row || row.getClientRects().length === 0) return;
   if (visit.keyboard) row.focus({ preventScroll: true });
-  window.scrollTo({ top: window.scrollY + row.getBoundingClientRect().top - visit.top, behavior: 'instant' });
+  // A pinned guide has the same viewport position along the entire course.
+  const top = visit.stickyScroll !== undefined && pinnedGuide(row)
+    ? visit.stickyScroll
+    : window.scrollY + row.getBoundingClientRect().top - visit.top;
+  window.scrollTo({ top, behavior: 'instant' });
   row.dispatchEvent(new Event('reading-restored'));
 }
 
@@ -63,6 +73,7 @@ export function installReadingVisits() {
     if (!row) return;
     const visit: ReadingVisit = {
       rowId, keyboard: event.detail === 0, top: row.getBoundingClientRect().top,
+      stickyScroll: pinnedGuide(row) ? window.scrollY : undefined,
       source: pathAndQuery(back), article: pathAndQuery(target),
     };
     // Only this entry has a row bookmark; let all other navigations use the native policy.

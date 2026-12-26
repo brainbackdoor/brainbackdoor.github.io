@@ -36,6 +36,10 @@ for (const [route, source] of [
   const course = page(route);
   if (source === 'curricula' && course.includes('class="course-index"')) continue;
   assert.ok(course.includes('id="mission"') && course.includes('id="resources"'), route);
+  for (const title of ['학습 목표', '미션 진행방법']) {
+    assert.equal(course.split('>' + title + '</a>').length - 1, 1, route + ' ' + title);
+  }
+  assert.ok(!course.includes('>과정 안내</a>'));
   const lessons = rows(course);
   assert.ok(lessons.length && lessons.every((slug) => publicSlugs.includes(slug)));
   assert.equal(new Set(lessons).size, lessons.length);

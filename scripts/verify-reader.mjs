@@ -245,6 +245,66 @@ try {
             assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
           }
         }
+        if (run(4)) {
+          await go('/tech/');
+          const title = one('.post-index a > span');
+          await shot('tech');
+          assert.equal(await title.evaluate((e) => getComputedStyle(e).textWrapStyle), 'balance');
+          assert.ok(
+            await page
+              .locator('.post-index a')
+              .evaluateAll((rows) =>
+                rows.every(
+                  (e) =>
+                    e.querySelector('span').getBoundingClientRect().right <
+                    e.querySelector('time').getBoundingClientRect().left,
+                ),
+              ),
+          );
+          for (const [path, from] of [
+            ['/curricula/', 'curricula'],
+            ['/tech/infra/', 'infra'],
+          ]) {
+            await go(path);
+            const guides = page.locator('.syllabus a[id^=post-]');
+            assert.deepEqual(await guides.allTextContents(), ['학습 목표', '미션 진행방법']);
+            for (const [s, n] of [
+              ['.mission .stage', 6],
+              ['.mission .links a[id^=post-]', 2],
+              ['.mission a[href^="/tech/infra"]', 0],
+              ['.mission a[href^="https://github.com/"]', 2],
+              ['#resources .course-reading a', 11],
+              ['.syllabus nav [aria-current]', 1],
+              ['.syllabus a[href*="inflearn.com"]', 1],
+            ]) {
+              assert.equal(await page.locator(s).count(), n, s);
+            }
+            await shot(from);
+            for (let i = 0; i < 2; i++) {
+              if (i === 1 && width > 760) await scroll(10000);
+              const guide = guides.nth(i),
+                id = await guide.getAttribute('id');
+              const position = await page.evaluate(() => scrollY);
+              await guide.press('Enter');
+              await page.waitForSelector('.article-head');
+              assert.equal(new URL(page.url()).search, '?from=' + from);
+              const back = one('[data-reading-return]');
+              await page.waitForFunction(
+                (hash) => document.querySelector('[data-reading-return]').hash === hash,
+                '#' + id,
+              );
+              await back.press('Enter');
+              await page.waitForFunction((id) => document.activeElement?.id === id, id);
+              await settle();
+              assert.equal(new URL(page.url()).pathname, path);
+              if (width > 760)
+                assert.ok(
+                  Math.abs((await page.evaluate(() => scrollY)) - position) < 4,
+                  'sticky link lost reading position',
+                );
+            }
+          }
+        }
         // NEXT
         console.log('PASS', step, width);
       } catch (error) {

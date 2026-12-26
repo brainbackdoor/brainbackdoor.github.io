@@ -155,6 +155,7 @@ try {
           assert.equal(await quote.isVisible(), width > 760);
           await shot('home');
           if (width > 760) {
+            await one('#post-springcamp-2026').focus();
             assert.match(await quote.innerText(), /톰캣/);
             const same = page.locator('[data-number-year="2023"][data-number-date="1109"]');
             assert.equal(await same.count(), 7);
@@ -205,6 +206,43 @@ try {
             });
             assert.equal(await quote.isVisible(), false);
             assert.equal(await toggle.isVisible(), false);
+          }
+        }
+        if (run(3)) {
+          await go('/posts/tcp-error-recovery/');
+          const section = one('.related-posts');
+          assert.deepEqual(await section.locator('a strong').allTextContents(), [
+            'TCP keep-alive',
+            'bufferbloat과 buffer overflow',
+          ]);
+          await section.scrollIntoViewIfNeeded();
+          await shot('related');
+          if (width === 1280) {
+            await go('/');
+            const pairs = await page.evaluate(async () => {
+              const rows = [...document.querySelectorAll('.post-index a')];
+              const paths = new Set(rows.map((e) => e.pathname.replace(/\/$/, '')));
+              const combinations = new Set();
+              for (const row of rows) {
+                const doc = new DOMParser().parseFromString(
+                  await (await fetch(row.href)).text(),
+                  'text/html',
+                );
+                const links = (s) =>
+                  [...doc.querySelectorAll(s + ' a')].map((a) => a.pathname.replace(/\/$/, ''));
+                const recs = links('.related-posts'),
+                  excluded = links('.adjacent-nav').concat(row.pathname.replace(/\/$/, ''));
+                if (
+                  new Set(recs).size !== recs.length ||
+                  recs.length > 2 ||
+                  recs.some((p) => !paths.has(p) || excluded.includes(p))
+                )
+                  throw Error('bad recommendations for ' + row.id);
+                if (recs.length === 2) combinations.add(recs.sort().join(','));
+              }
+              return combinations.size;
+            });
+            assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
           }
         }
         // NEXT

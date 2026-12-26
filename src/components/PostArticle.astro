@@ -8,6 +8,7 @@ import ReadingProgress from './ReadingProgress.astro';
 import CodeCopyButton from './CodeCopyButton.astro';
 import { loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
+import { nextReadings } from '../lib/reading-order';
 import '../styles/post-content.css';
 
 interface Props {
@@ -18,8 +19,8 @@ const { entry, lang } = Astro.props;
 const { Content, headings } = await render(entry);
 const post = toSummary(entry);
 const pool = await loadPosts(lang);
-const related = relatedPosts(post, pool);
 const { prev, next } = adjacentPosts(post, pool);
+const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, pool);
 ---
 
 <ReadingProgress />

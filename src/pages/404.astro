@@ -1,0 +1,58 @@
+---
+import IndexLayout from '../layouts/IndexLayout.astro';
+import JournalNumber from '../components/JournalNumber.astro';
+---
+
+<IndexLayout title="404 · 페이지를 찾을 수 없습니다" noindex hasCanonical={false}>
+  <div slot="margin" class="error-code">
+    <JournalNumber shape="count" code="404" />
+  </div>
+  <h1 class="plain-title"><span>404 </span>페이지를 찾을 수 없습니다</h1>
+  <nav class="recovery" aria-label="다른 페이지 찾기">
+    <a href="/">글 목록 보기 <span aria-hidden="true">→</span></a>
+    <a href="/search/">제목과 본문에서 검색하기 <span aria-hidden="true">→</span></a>
+  </nav>
+</IndexLayout>
+
+<style>
+  .error-code {
+    max-width: 460px;
+    padding-block: 22px;
+  }
+  h1 span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .recovery a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 58px;
+    gap: 12px;
+    border-top: 1px solid var(--rule);
+    font-size: 17px;
+    font-weight: 580;
+    letter-spacing: -0.035em;
+  }
+  .recovery span,
+  .recovery a:is(:hover, :focus-visible) {
+    color: var(--accent);
+  }
+  .recovery a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 760px) {
+    .error-code {
+      padding-block: 12px 32px;
+    }
+    h1 {
+      font-size: clamp(22px, 6.6vw, 26px);
+      text-wrap: balance;
+    }
+  }
+</style>

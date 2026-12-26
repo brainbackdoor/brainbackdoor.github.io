@@ -25,7 +25,7 @@ src/
 
 홈·기술·일상·글 목록·검색·교육·[소개](src/pages/about.astro)는 [IndexLayout](src/layouts/IndexLayout.astro)과 [목록 스타일](src/styles/index-pages.css)을 쓴다. 홈에는 공개 한국어 글의 제목과 날짜를 발행 연도별 최신순으로 표시한다. 새 글은 같은 규칙으로 추가된다. 라이프 글은 직접 주소로 열 수 있고 일반 글 목록·검색·RSS·사이트맵에서는 숨긴다.
 
-소개는 [전용 스타일](src/styles/about.css)로 프로필과 목차, 이력을 배치한다. 공개 한국어 글 상세도 IndexLayout을 사용하며, 기본 탐색에서 숨긴 글과 영어 상세는 [BaseLayout](src/layouts/BaseLayout.astro)을 사용한다. 목록의 디자인을 변경할 때 이들 지면의 서체·레이아웃·사진·도해·탐색 동작을 보존한다.
+소개는 [전용 스타일](src/styles/about.css)로 프로필과 목차, 이력을 배치한다. 한국어와 영어 글 상세는 [PostArticle](src/components/PostArticle.astro)에서 IndexLayout을 사용한다. 라이프도 같은 지면을 사용하며 일반 탐색에서 제외한다. 목록의 디자인을 변경할 때 이들 지면의 서체·레이아웃·사진·도해·탐색 동작을 보존한다.
 
 ## 배포
 

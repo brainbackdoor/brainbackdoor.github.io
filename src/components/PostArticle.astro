@@ -1,48 +1,70 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
-import PostMeta from './PostMeta.astro';
+// Reading owns the base styles and the SVG/Canvas palette, independent of other routes.
+import '../styles/global.css';
+import '../styles/astryx.css';
+import IndexLayout from '../layouts/IndexLayout.astro';
+import ArticleReturn from './ArticleReturn.astro';
+import ReadingHeader from './ReadingHeader.astro';
+import { contact } from '../data/about';
+import { isListedCategory } from '../lib/categories';
+import { translationHref } from '../lib/i18n';
+import '../styles/reading-edition.css';
 import TableOfContents from './TableOfContents.astro';
 import RelatedPosts from './RelatedPosts.astro';
 import AdjacentNav from './AdjacentNav.astro';
 import ReadingProgress from './ReadingProgress.astro';
 import CodeCopyButton from './CodeCopyButton.astro';
-import { loadPosts, toSummary } from '../lib/collection';
+import { loadEntries, loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
 import { nextReadings } from '../lib/reading-order';
 import '../styles/post-content.css';
 
 interface Props {
   entry: CollectionEntry<'posts'>;
-  lang: string;
 }
-const { entry, lang } = Astro.props;
+const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const post = toSummary(entry);
-const pool = await loadPosts(lang);
+const english = post.lang === 'en';
+const lang = english ? 'en' : 'ko';
+const listed = isListedCategory(post.category);
+const target = english ? 'ko' : 'en';
+const alternate = translationHref(post.slug, target, await loadEntries(target));
+const edited = 'articlePresentation' in entry.data && entry.data.articlePresentation === 'edited';
+const pool = listed ? await loadPosts(lang) : [];
 const { prev, next } = adjacentPosts(post, pool);
 const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, pool);
 ---
 
-<ReadingProgress />
-<div class="post-page" id="post-top">
-  <div class="reading-layout">
-    <article class="post-article" data-pagefind-body>
-      <slot name="masthead"><PostMeta post={post} /></slot>
-      <TableOfContents headings={headings} lang={lang} variant="mobile" />
-      <div class="prose post-content">
-        <Content />
-      </div>
-      {shouldShowOriginalLink(post.sourceUrl, Astro.site) && <p class="post-source" data-pagefind-ignore><a href={post.sourceUrl}>{lang === 'en' ? 'Original post' : '기존 블로그 원문'} ↗</a></p>}
-      <slot name="after-content" />
-    </article>
-    <TableOfContents headings={headings} lang={lang} variant="desktop" />
+<IndexLayout title={post.title} description={post.description} ogImage={post.image}
+  {lang} {alternate} active="archive" reading noindex={!listed}>
+  <ArticleReturn slot="heading" slug={listed ? post.slug : undefined} {english} />
+  <ReadingProgress />
+  <div class="post-page" id="post-top">
+    <div class="reading-layout">
+      <article class="post-article" data-pagefind-body>
+        <ReadingHeader {post} showDescription={!edited} />
+        <TableOfContents headings={headings} lang={lang} variant="mobile" />
+        <div class="prose post-content">
+          <Content />
+        </div>
+        {shouldShowOriginalLink(post.sourceUrl, Astro.site) && <p class="post-source" data-pagefind-ignore><a href={post.sourceUrl}>{lang === 'en' ? 'Original post' : '기존 블로그 원문'} ↗</a></p>}
+        <div class="reader-contact" data-pagefind-ignore>
+          <a href="/about/" hreflang="ko">{english ? 'About the author (한국어)' : '글쓴이 소개'}</a>
+          <a href={'mailto:' + contact + '?subject=' + encodeURIComponent(post.title)}>{english ? 'Email the author ↗' : '이 글에 관해 메일 쓰기 ↗'}</a>
+        </div>
+      </article>
+      <TableOfContents headings={headings} lang={lang} variant="desktop" />
+    </div>
+    <div class="post-navigation" data-pagefind-ignore>
+      <RelatedPosts posts={related} lang={lang} />
+      <AdjacentNav prev={prev} next={next} lang={lang} />
+    </div>
   </div>
-  <div class="post-navigation" data-pagefind-ignore>
-    <RelatedPosts posts={related} lang={lang} />
-    <AdjacentNav prev={prev} next={next} lang={lang} />
-  </div>
-</div>
-<CodeCopyButton lang={lang} />
+  <CodeCopyButton lang={lang} />
+  <ArticleReturn slug={listed ? post.slug : undefined} {english} />
+</IndexLayout>
 
 <style>
   .post-source { margin: 32px 0 0; padding-top: 18px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--color-ink-muted); }

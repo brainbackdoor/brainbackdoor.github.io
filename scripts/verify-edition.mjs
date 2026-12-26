@@ -1,6 +1,6 @@
 /** Run on Astro's static output after pnpm build. No client or network required. */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2] || 'dist';
@@ -19,6 +19,28 @@ for (const slug of publicSlugs) {
     'unlisted post on home',
   );
 }
+
+const icon = readFileSync(join(root, 'favicon.svg'), 'utf8');
+assert.ok(icon.includes('#203bc0') && icon.includes('#f44a25') && !icon.includes('#9a4b34'),
+  'the journal icon must replace the robot');
+for (const file of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']) {
+  assert.ok(home.includes('href="/' + file + '?v=') && existsSync(join(root, file)));
+}
+function verifyShare(html) {
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(image && html.includes('name="twitter:image" content="' + image + '"'));
+  const path = decodeURIComponent(new URL(image).pathname);
+  if (path.startsWith('/og/')) {
+    const png = readFileSync(join(root, path));
+    assert.equal(png.readUInt32BE(16), 1200);
+    assert.equal(png.readUInt32BE(20), 630);
+    return path;
+  }
+}
+const sharePages = ['/', '/posts', '/tech', '/journal', '/curricula', '/tech/infra', '/about',
+  '/search', '/tags', '/en/posts', ...publicSlugs.map(slug => '/posts/' + slug)];
+const cards = sharePages.map(route => verifyShare(page(route))).filter(Boolean);
+assert.equal(new Set(cards).size, cards.length, 'each public page has its own card');
 
 const about = page('/about');
 assert.ok(about.includes('data-edition="about"'), 'about must use the journal layout');
@@ -48,6 +70,19 @@ assert.ok(tech.includes('data-topics') && tech.includes('href="/tech/infra/"'));
 assert.ok(journal.includes('data-poster="year"'));
 assert.deepEqual([...rows(tech), ...rows(journal)].sort(), [...publicSlugs].sort());
 assert.deepEqual(rows(page('/posts')), publicSlugs);
+assert.match(home, /href="\/posts\/"[^>]*>간단히 보기</);
+assert.match(page('/posts'), /href="\/"[^>]*>날짜 크게 보기</);
+const english = page('/en/posts');
+assert.deepEqual(menu(english), ['home']);
+assert.match(english, /hreflang="ko"[^>]*>한국어</);
+const hasEnglish = rows(english).length > 0;
+const hasTags = page('/tags').includes('class="plain-links"');
+for (const html of [home, about, journal, tech, page('/posts'), ...publicSlugs.map(s => page('/posts/' + s))]) {
+  const footer = html.match(/<footer class="plain-footer"[^>]*>(.*?)<\/footer>/s)?.[1];
+  assert.ok(footer);
+  assert.equal(footer.includes('hreflang="en"'), hasEnglish);
+  assert.equal(footer.includes('href="/tags/"'), hasTags);
+}
 const years = [...journal.matchAll(/id="year-(\d+)"/g)].map((m) => m[1]);
 for (const y of years) assert.ok(journal.includes('href="#year-' + y + '"'));
 
@@ -91,12 +126,47 @@ for (const slug of publicSlugs) {
   assert.ok(detail.includes('id="reading-progress"') && detail.includes('id="post-top"'));
 }
 
+// Visibility controls discovery, never the reading surface.
+for (const folder of ['posts', 'en/posts']) {
+  for (const dir of readdirSync(join(root, folder), { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const detail = page(folder + '/' + dir.name);
+    if (detail.includes('data-target=') && !detail.includes('<article')) continue;
+    const outside = detail.replace(/<div class="prose post-content"[^>]*>.*?<\/article>/s, '');
+    assert.ok(detail.includes('data-edition="read"'), 'every article uses the same layout');
+    assert.doesNotMatch(outside, /씨유|class="site-brand|class="post-author/);
+    assert.equal(detail.split('data-number="date"').length - 1, 1);
+    if (folder === 'posts') assert.deepEqual(menu(detail), menu(home));
+    if (folder === 'posts' && !publicSlugs.includes(dir.name)) {
+      const fallback = verifyShare(detail);
+      if (fallback) assert.equal(fallback, '/og/default.png');
+      assert.match(detail, /name="robots" content="noindex"/);
+      assert.match(detail, /data-pagefind-ignore="all"/);
+      assert.doesNotMatch(outside, /class="(?:related-post|adjacent-nav)|<a[^>]*>라이프<\/a>/);
+    }
+  }
+}
+
 // A direct article may be unlisted, but its existing aliases must still work.
 const inventory = JSON.parse(
   readFileSync(new URL('../docs/migration-inventory.json', import.meta.url), 'utf8'),
 );
 const publicPaths = publicSlugs.map((slug) => '/posts/' + slug);
 const sitemap = readFileSync(join(root, 'sitemap-0.xml'), 'utf8');
+const missing = readFileSync(join(root, '404.html'), 'utf8');
+assert.deepEqual(menu(missing), menu(home));
+assert.ok(!missing.includes('aria-current='));
+assert.match(missing, /<h1\b[^>]*>[^]*?404[^]*?페이지를 찾을 수 없습니다[^]*?<\/h1>/);
+assert.match(missing, /name="robots" content="noindex"/);
+assert.match(missing, /data-pagefind-ignore="all"/);
+assert.doesNotMatch(missing, /data-pagefind-body/);
+assert.ok(!missing.includes('rel="canonical"') && !missing.includes('property="og:url"'),
+  'a missing page has no canonical address');
+assert.match(home, /rel="canonical"/);
+assert.doesNotMatch(sitemap, /<loc>https?:\/\/[^/]+\/404(?:\.html)?\/?<\/loc>/);
+const recovery = missing.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1];
+assert.ok(recovery?.includes('href="/"') && recovery.includes('href="/search/"'));
+assert.equal(verifyShare(missing), '/og/default.png');
 const rss = readFileSync(join(root, 'rss.xml'), 'utf8');
 const pathOf = (value) => decodeURIComponent(new URL(value).pathname).replace(/\/$/, '');
 const indexed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)]

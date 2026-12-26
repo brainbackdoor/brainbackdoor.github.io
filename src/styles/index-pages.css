@@ -124,6 +124,17 @@
   align-items: center;
   min-height: 44px;
 }
+.plain-nav .view-switch {
+  font-size: 14px;
+  letter-spacing: -0.025em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+.plain-nav .view-switch:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
 .plain-nav nav a:last-child,
 .plain-footer nav a:last-child {
   margin-left: auto;
@@ -286,8 +297,13 @@
   .index-heading:empty {
     display: none;
   }
-  .plain-index:is([data-edition='home'], [data-edition='journal'], [data-edition='tech'])
-    .index-heading {
+  .index-heading:has(.view-switch) {
+    margin-bottom: 6px;
+  }
+  .view-switch {
+    margin-left: auto;
+  }
+  .plain-index:is([data-edition='journal'], [data-edition='tech']) .index-heading {
     position: absolute;
     overflow: hidden;
     clip-path: inset(50%);

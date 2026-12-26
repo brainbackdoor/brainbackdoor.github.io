@@ -77,6 +77,40 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('reading')) {
+          await go('/posts/tcp-error-recovery/');
+          // The same palette must reach the static SVG and its hydrated Canvas.
+          const colors = await one('.post-content').evaluate((node) => {
+            const style = getComputedStyle(node);
+            return ['plot', 'blue', 'green', 'red'].map(key =>
+              style.getPropertyValue('--color-figure-' + key).trim().toLowerCase());
+          });
+          assert.deepEqual(colors, ['#f8f9fa', '#228be6', '#12b886', '#fa5252']);
+          await shot('reading');
+        }
+        if (run('materials')) {
+          await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
+          const surface = (selector) => one(selector).evaluate(e => getComputedStyle(e).backgroundColor);
+          assert.equal(await surface('.post-content th'), await surface('.code-toolbar'));
+          assert.equal(await surface('.code-block pre'), 'rgb(247, 244, 236)');
+          assert.equal(await surface('.code-block'), await surface('.code-block pre'));
+          assert.equal(await surface('.code-copy'), await surface('body'));
+          assert.equal(await one('.code-copy').evaluate(e => getComputedStyle(e).borderColor),
+            await one('.code-block').evaluate(e => getComputedStyle(e).borderColor));
+          // Keep real clipboard contents intact while checking both outcomes.
+          await page.evaluate(() => {
+            Object.defineProperty(navigator, 'clipboard', { value: {
+              writeText: async text => { window.copied = text; },
+            } });
+          });
+          await one('.code-copy').click();
+          assert.equal(await page.evaluate(() => window.copied), await one('pre code').textContent());
+          await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error(); }; });
+          await one('.code-copy').click();
+          assert.equal(await page.evaluate(() => getSelection().toString()), await one('pre code').textContent());
+          assert.equal(await one('.code-copy').innerText(), '선택됨');
+          await shot('materials');
+        }
         if (run(1)) {
           await go('/');
           const first = await selected(),

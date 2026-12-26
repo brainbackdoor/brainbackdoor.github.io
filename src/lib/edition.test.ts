@@ -1,3 +1,4 @@
+import { menuAvailability } from './nav';
 import { describe, expect, it } from 'vitest';
 import { editionFigures, publicationCode, figureForm } from './edition';
 import { listedPosts, type PostSummary } from './posts';
@@ -26,6 +27,15 @@ describe('공개 글 목록과 지면 숫자', () => {
     expect(listedPosts(input, 'journal').map((p) => p.slug)).toEqual(['d']);
     expect(listedPosts(input).map((p) => p.slug)).toEqual(['b', 'c', 'd']);
     expect(input).toHaveLength(4);
+  });
+  it('공개 한국어 태그와 영어 글이 처음 생길 때에만 해당 메뉴를 연다', () => {
+    const hidden = { ...sample('life', 'hidden'), tags: ['기록'] };
+    expect(menuAvailability([], [])).toEqual({ tags: false, english: false });
+    expect(menuAvailability([hidden], [hidden])).toEqual({ tags: false, english: false });
+    expect(menuAvailability([sample('guide', 'a')], [sample('infra', 'b')]))
+      .toEqual({ tags: false, english: true });
+    expect(menuAvailability([{ ...sample('guide', 'a'), tags: ['실습'] }], []))
+      .toEqual({ tags: true, english: false });
   });
   it('UTC로 정한 월일을 행과 같은 네 자리로 둔다', () => {
     expect(publicationCode(input[0].pubDate)).toBe('1231');

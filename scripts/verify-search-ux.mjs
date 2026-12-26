@@ -1,0 +1,112 @@
+/** After pnpm build and pnpm preview, run with Playwright and Chromium available:
+ * node scripts/verify-search-ux.mjs [local origin] [screenshot directory]
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const [base = 'http://localhost:4321', shots] = process.argv.slice(2);
+const search = new URL('/search/', base);
+const browser = await chromium.launch();
+try {
+  for (const [width, height] of [[1280, 900], [390, 844], [320, 740]]) {
+    const mobile = width < 600;
+    const page = await browser.newPage({
+      viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: 'ko-KR',
+    });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const field = page.locator('#query');
+    const rows = page.locator('#search-results li a');
+    const status = page.locator('#search-status');
+    const clear = page.locator('#clear-search');
+    const click = (el) => mobile ? el.tap() : el.click();
+    async function ready() {
+      await page.locator('#search-results:not([data-search-pending])').waitFor({ state: 'attached' });
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    async function shot(label) {
+      if (shots) await page.screenshot({ path: join(shots, label + '-' + width + '.png') });
+    }
+    async function submit(q) {
+      await field.fill(q);
+      if (mobile) await click(page.locator('#post-search button'));
+      else await field.press('Enter');
+      await page.waitForURL((url) => url.searchParams.get('q') === q);
+      await ready();
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'search-status');
+    }
+
+    await page.goto(search.href);
+    await ready();
+    const links = () => rows.evaluateAll((els) => els.map((e) => e.href));
+    const original = await links();
+    async function expectReset() {
+      await ready();
+      assert.equal(page.url(), search.href);
+      assert.equal(await field.inputValue(), '');
+      assert.equal(await status.innerText(), '전체 글');
+      assert.ok(await clear.isHidden());
+      assert.ok(await page.locator('#result-count').isHidden());
+      assert.ok(await page.locator('#search-alternative').isHidden());
+      assert.equal(await rows.locator('small').count(), 0);
+      assert.deepEqual(await links(), original);
+    }
+
+    await page.goto(search.href + '?q=TCP');
+    await ready();
+    await field.press('Escape');
+    await expectReset();
+
+    await submit('TCP');
+    const applied = 'TCP 검색 결과 ' + await rows.count() + '편';
+    assert.equal(await status.innerText(), applied);
+    await shot('results');
+    await page.keyboard.press('Tab');
+    assert.ok(await rows.first().evaluate((a) => document.activeElement === a));
+    const chosen = rows.nth(3);
+    await chosen.focus();
+    await chosen.press('Enter');
+    await page.locator('[data-reading-return]').first().press('Enter');
+    await ready();
+    await page.waitForFunction(() => document.activeElement === document.querySelectorAll('#search-results li a')[3]);
+    assert.equal(await field.inputValue(), 'TCP');
+    await field.fill('교육');
+    assert.equal(await status.innerText(), applied);
+    await click(field);
+    const box = await field.boundingBox();
+    const x = box.x + box.width - 13, y = box.y + box.height / 2;
+    if (mobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expectReset();
+    await shot('cleared');
+
+    await submit('zxqwryiizpq');
+    assert.ok(await page.locator('#search-alternative').isVisible());
+    await click(clear);
+    await expectReset();
+
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/pagefind/pagefind.js', async (route) => {
+      await gate;
+      await route.abort();
+    }, { times: 1 });
+    const failed = page.waitForEvent('requestfailed', (req) => req.url().endsWith('/pagefind/pagefind.js'));
+    await page.goto(search.href + '?q=TCP', { waitUntil: 'domcontentloaded' });
+    await clear.waitFor();
+    await field.fill('');
+    await expectReset();
+    release();
+    await failed;
+    await page.waitForLoadState('load');
+    await expectReset();
+    assert.deepEqual(errors, []);
+    console.log(width, 'search reset, submit, keyboard return and pending clear OK');
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -305,6 +305,59 @@ try {
             }
           }
         }
+        if (run(5)) {
+          const search = async (query) => {
+            await go('/search/?q=' + encodeURIComponent(query));
+            await page.waitForSelector('[data-search-pending]', { state: 'detached' });
+            await settle();
+          };
+          await search('TCP');
+          const rows = page.locator('#search-results li a');
+          const rank = await page.evaluate(async () => {
+            const api = await import('/pagefind/pagefind.js');
+            return Promise.all(
+              (await api.search('TCP')).results.map(async (r) =>
+                new URL((await r.data()).url, location.href).pathname.replace(/\/$/, ''),
+              ),
+            );
+          });
+          assert.equal(await rows.count(), 7);
+          assert.deepEqual(
+            await rows.evaluateAll((links) => links.map((e) => e.pathname.replace(/\/$/, ''))),
+            rank,
+          );
+          assert.ok(
+            (await rows.locator('small mark').count()) >= 3,
+            'missing Pagefind body matches',
+          );
+          assert.match(await one('#search-results small mark').innerText(), /^TCP$/i);
+          await shot('search');
+          const id = await rows.nth(1).getAttribute('id');
+          await rows.nth(1).press('Enter');
+          await page.waitForSelector('.article-head');
+          await one('[data-reading-return]').press('Enter');
+          await page.waitForFunction((key) => document.activeElement?.id === key, id);
+          assert.equal(await one('#query').inputValue(), 'TCP');
+          assert.equal(await rows.count(), rank.length);
+          await search('SpringCamp');
+          assert.equal(await rows.count(), 1);
+          assert.equal(await rows.locator('mark').count(), 0, 'title-only match');
+          await search('톰캣');
+          assert.ok((await rows.locator('mark').count()) > 0);
+          await search('qzwtivl'.repeat(40));
+          assert.equal(
+            await rows.locator('mark').count(),
+            0,
+            'partial index tokens are not literal matches',
+          );
+          await shot('long-search');
+          await search('zxqwryiizpq');
+          assert.equal(await rows.count(), 0);
+          assert.ok(await one('#search-alternative').isVisible());
+          await page.route('**/pagefind/pagefind.js', (r) => r.abort(), { times: 1 });
+          await search('test');
+          assert.match(await one('#search-status').innerText(), /못했습니다/);
+        }
         // NEXT
         console.log('PASS', step, width);
       } catch (error) {

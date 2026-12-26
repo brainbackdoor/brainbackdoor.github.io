@@ -1,4 +1,4 @@
-import type { CategorySlug } from './categories';
+import { forCatalog, type Catalog, type CategorySlug } from './categories';
 import type { DateSource } from './date';
 
 /**
@@ -34,8 +34,20 @@ export function parseEntryId(id: string): { lang: string; slug: string } {
   return { lang: id.slice(0, at), slug: id.slice(at + 1) };
 }
 
+/** 같은 발행 시각에는 (lang, slug) 순으로 정렬해 입력 순서와 로케일에 의존하지 않는다. */
 export function sortByDateDesc(posts: PostSummary[]): PostSummary[] {
-  return [...posts].sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+  return [...posts].sort((a, b) => {
+    const byDate = b.pubDate.getTime() - a.pubDate.getTime();
+    if (byDate !== 0) return byDate;
+    if (a.lang !== b.lang) return a.lang < b.lang ? -1 : 1;
+    if (a.slug !== b.slug) return a.slug < b.slug ? -1 : 1;
+    return 0;
+  });
+}
+
+/** 홈·목록·태그·추천·RSS에서 사용하는 최신순 목록. 글과 직접 주소는 보존한다. */
+export function listedPosts(posts: PostSummary[], catalog: Catalog = 'archive'): PostSummary[] {
+  return sortByDateDesc(posts.filter((post) => forCatalog(catalog, post.category)));
 }
 
 /**

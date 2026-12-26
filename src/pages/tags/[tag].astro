@@ -1,11 +1,11 @@
 ---
 import IndexLayout from '../../layouts/IndexLayout.astro';
 import PlainPostList from '../../components/PlainPostList.astro';
-import { loadListedPosts } from '../../lib/collection';
+import { loadPosts } from '../../lib/collection';
 import { collectTags, postsWithTag } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await loadListedPosts('ko');
+  const posts = await loadPosts('ko');
   return collectTags(posts).map(({ tag }) => ({
     params: { tag },
     props: { posts: postsWithTag(posts, tag) },
@@ -16,8 +16,7 @@ const { tag } = Astro.params;
 const { posts } = Astro.props;
 ---
 
-<IndexLayout title={`#${tag} · brainbackdoor.com`} description={`${tag} 태그가 붙은 글.`} active="archive">
-  <h1 class="plain-title">#{tag}</h1>
+<IndexLayout title={`#${tag}`} description={`${tag} 태그가 붙은 글.`} active="archive" heading={'#' + tag} count={posts.length}>
   <p class="plain-note"><a href="/tags/">태그 목록</a></p>
-  <PlainPostList posts={posts} />
+  <PlainPostList {tag} posts={posts} />
 </IndexLayout>

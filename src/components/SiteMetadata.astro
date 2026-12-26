@@ -4,7 +4,7 @@ interface Props {
   description?: string;
   lang: string;
   ogImage?: string;
-  tone?: 'default' | 'warm';
+  tone?: 'default' | 'warm' | 'journal';
   noindex?: boolean;
 }
 const { title, description, lang, ogImage: ogImageProp, tone = 'default', noindex = false } = Astro.props;
@@ -62,7 +62,7 @@ const person = {
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta name="theme-color" content={tone === 'warm' ? '#f8f5ed' : '#ffffff'} />
+<meta name="theme-color" content={tone === 'journal' ? '#fcf9f1' : tone === 'warm' ? '#f8f5ed' : '#ffffff'} />
 
 <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
 

@@ -13,4 +13,4 @@ export const NAV_ITEMS = [
   { key: 'about', label: '소개', href: '/about' },
 ] as const;
 
-export type NavKey = (typeof NAV_ITEMS)[number]['key'] | 'search';
+export type NavKey = (typeof NAV_ITEMS)[number]['key'] | 'tech' | 'journal' | 'search';

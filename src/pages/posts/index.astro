@@ -1,13 +1,12 @@
 ---
 import IndexLayout from '../../layouts/IndexLayout.astro';
 import PlainCatalog from '../../components/PlainCatalog.astro';
-import { loadListedPosts } from '../../lib/collection';
+import { loadPosts } from '../../lib/collection';
 
-const posts = await loadListedPosts('ko');
+const posts = await loadPosts('ko');
 ---
 
-<IndexLayout title="전체 글 · brainbackdoor.com" description="이동규가 남긴 글 목록." active="archive">
-  <h1 class="plain-title">전체 글</h1>
+<IndexLayout title="전체 글" description="공개된 글을 최신순으로 모았습니다." active="archive" heading="전체 글" count={posts.length}>
   {posts.some(post => post.tags.length > 0) && <p class="plain-note"><a href="/tags/">태그로 찾기</a></p>}
   <PlainCatalog posts={posts} source="archive" />
 </IndexLayout>

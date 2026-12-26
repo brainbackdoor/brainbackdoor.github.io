@@ -3,6 +3,7 @@ export interface MissionLink { label: string; href: string; }
 export interface Mission {
   id: string;
   title: string;
+  requirement: string;
   steps: MissionLink[];
   links: MissionLink[];
 }
@@ -15,6 +16,7 @@ export interface TopicSection {
 export const missions: Mission[] = [
   {
     id: 'subway',
+    requirement: '/posts/1824fb4e-415b-4a61-8ec4-76e5102ee32f',
     title: '지하철 노선도',
     steps: [
       { label: '서버 구성하기', href: '/posts/0af0d94d-8533-4416-b444-d5850f745a91' },
@@ -28,6 +30,7 @@ export const missions: Mission[] = [
   },
   {
     id: 'conference',
+    requirement: '/posts/dfe2e77f-066e-46e9-a575-ed1e65157321',
     title: '컨퍼런스 신청 플랫폼',
     steps: [
       { label: '서비스 운영하기', href: '/posts/6660b3f1-de92-4053-b3e0-08a84ea34432' },

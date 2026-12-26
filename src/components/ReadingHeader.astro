@@ -1,0 +1,29 @@
+---
+import { categoryLabel, forCatalog } from '../lib/categories';
+import { getYear, postDate } from '../lib/date';
+import { publicationCode } from '../lib/edition';
+import type { PostSummary } from '../lib/posts';
+import JournalNumber from './JournalNumber.astro';
+
+interface Props { post: PostSummary; showDescription: boolean }
+const { post, showDescription } = Astro.props;
+const date = postDate(post.pubDate, post.dateSource);
+const section = forCatalog('tech', post.category) ? '/tech/?topic=' + post.category : '/journal/';
+---
+<header class="article-head">
+  <div class="dateline" data-pagefind-ignore>
+    <time datetime={date.dateTime} aria-label={date.text}>
+      <JournalNumber code={publicationCode(post.pubDate)} shape="date" />
+      <span>{getYear(post.pubDate)}년</span>
+    </time>
+  </div>
+  <div class="information" data-pagefind-ignore>
+    <a href={section}>{categoryLabel(post.category)}</a>
+    <span>약 {post.minutes}분</span>
+  </div>
+  <h1>{post.title}</h1>
+  {showDescription && post.description.trim() && <p class="post-description">{post.description}</p>}
+  {post.tags.length > 0 && <div class="post-tags" data-pagefind-ignore>
+    {post.tags.map(tag => <a href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>)}
+  </div>}
+</header>

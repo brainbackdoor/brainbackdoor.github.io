@@ -21,17 +21,16 @@ export function formatDate(d: Date): string {
 
 export type DateSource = 'published' | 'created';
 
-/** Creation-time fallbacks remain visibly distinct from authored publication dates. */
-export function postDate(d: Date, source?: DateSource, lang = 'ko', short = false) {
-  const formatted = short ? formatShortDate(d) : formatDate(d);
-  const created = source === 'created';
-  const title = created
-    ? (lang === 'en' ? 'Original creation date (publication date unavailable)' : '원문 생성일 (발행일 미기재)')
-    : undefined;
+/**
+ * 원문에 발행일이 없어 생성일을 쓴 글도 그 날짜를 발행일로 보여준다(2026-11-26 결정).
+ * `dateSource`는 날짜의 근거 기록으로만 남고 지면에는 따로 표시하지 않는다.
+ * 호출부를 바꾸지 않도록 인자와 반환 모양은 그대로 둔다.
+ */
+export function postDate(d: Date, _source?: DateSource, _lang = 'ko', short = false) {
   return {
     dateTime: d.toISOString(),
-    text: created ? `${lang === 'en' ? 'Created' : '생성일'} ${formatted}` : formatted,
-    title,
-    ariaLabel: title ? `${title}: ${formatDate(d)}` : undefined,
+    text: short ? formatShortDate(d) : formatDate(d),
+    title: undefined as string | undefined,
+    ariaLabel: undefined as string | undefined,
   };
 }

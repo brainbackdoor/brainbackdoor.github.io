@@ -59,6 +59,29 @@ describe('sortByDateDesc', () => {
     expect(sorted.map((p) => p.slug)).toEqual(['c', 'b', 'a']);
   });
 
+  it('같은 날짜에도 전체 발행 시각으로 정렬한다', () => {
+    const sorted = sortByDateDesc([
+      post({ slug: 'morning', pubDate: '2024-01-01T00:00:00Z' }),
+      post({ slug: 'evening', pubDate: '2024-01-01T18:30:00+09:00' }),
+      post({ slug: 'afternoon', pubDate: '2024-01-01T08:00:00Z' }),
+    ]);
+    expect(sorted.map((p) => p.slug)).toEqual(['evening', 'afternoon', 'morning']);
+  });
+
+  it('같은 발행 시각이면 언어와 slug로 정해 입력 순서에 의존하지 않는다', () => {
+    const posts = [
+      post({ slug: 'zeta', lang: 'ko', pubDate: '2024-01-01T10:00:00Z' }),
+      post({ slug: 'alpha', lang: 'en', pubDate: '2024-01-01T19:00:00+09:00' }),
+      post({ slug: 'alpha', lang: 'ko', pubDate: '2024-01-01T10:00:00Z' }),
+      post({ slug: 'zeta', lang: 'en', pubDate: '2024-01-01T10:00:00Z' }),
+    ];
+    const expected = ['en/alpha', 'en/zeta', 'ko/alpha', 'ko/zeta'];
+    const identity = (p: PostSummary) => `${p.lang}/${p.slug}`;
+    expect(sortByDateDesc(posts).map(identity)).toEqual(expected);
+    expect(sortByDateDesc([...posts].reverse()).map(identity)).toEqual(expected);
+    expect(sortByDateDesc([posts[2], posts[0], posts[3], posts[1]]).map(identity)).toEqual(expected);
+  });
+
   it('입력 배열을 변형하지 않는다', () => {
     const input = [
       post({ slug: 'a', pubDate: '2022-01-01' }),

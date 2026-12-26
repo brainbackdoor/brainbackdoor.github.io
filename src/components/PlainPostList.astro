@@ -1,37 +1,39 @@
 ---
+import { publicationCode } from '../lib/edition';
 import { categoryLabel } from '../lib/categories';
-import { formatDate, formatShortDate, getYear } from '../lib/date';
+import { formatDate, getYear, postDate } from '../lib/date';
 import type { Catalog } from '../lib/catalog-navigation';
 import { groupByKey, type PostSummary } from '../lib/posts';
 
 interface Props {
   posts: PostSummary[];
   locale?: 'ko' | 'en';
-  source?: Catalog | 'home';
+  source?: Catalog | 'home' | 'search';
   chronological?: boolean;
+  tag?: string;
 }
-const { posts, locale = 'ko', source, chronological = true } = Astro.props;
-const catalog = source && source !== 'home';
+const { posts, locale = 'ko', source, tag, chronological = true } = Astro.props;
+const catalog = source && source !== 'home' && source !== 'search';
 const groups = chronological
   ? groupByKey(posts, post => getYear(post.pubDate))
   : [{ key: '', items: posts }];
 ---
 {posts.length ? groups.map(({ key: year, items }) => (
-  <div class:list={{ 'post-year': chronological }}>
-    {chronological && <h2 class="post-year-label" id={'year-' + year}>{year}</h2>}
-    <ul class="post-index" role="list" aria-labelledby={chronological ? 'year-' + year : undefined}>
+  <div class:list={{ 'post-year': chronological }} id={chronological ? 'year-' + year : undefined}>
+    {chronological && <h2 class="post-year-label" id={'year-label-' + year}>{year}</h2>}
+    <ul class="post-index" role="list" aria-labelledby={chronological ? 'year-label-' + year : undefined}>
       {items.map(post => {
-        const displayDate = chronological ? formatShortDate(post.pubDate) : formatDate(post.pubDate);
-        const href = post.href + '/' + (source ? '?from=' + source : '');
+        const date = postDate(post.pubDate, post.dateSource, locale, chronological);
+        const href = post.href + '/' + (tag ? '?from=tag&tag=' + encodeURIComponent(tag) : source ? '?from=' + source : '');
         // Keep existing bookmarks and return links pointing to the same row.
         const legacyAnchor = source === 'home' && post.category === 'retrospect' ? 'flower-' + post.slug
           : source === 'tech' ? 'mission-' + post.slug : undefined;
         return <li id={legacyAnchor} data-record={catalog ? post.slug : undefined}
           data-category={catalog ? post.category : undefined} data-year={catalog ? year : undefined}
           data-index={catalog ? [post.title, post.description, categoryLabel(post.category), ...post.tags].join(' ') : undefined}>
-          <a id={'post-' + post.slug} href={href}>
+          <a id={'post-' + post.slug} href={href} data-number-date={publicationCode(post.pubDate)} data-number-year={year}>
             <span>{post.title}</span>
-            <time datetime={post.pubDate.toISOString()} aria-label={chronological ? formatDate(post.pubDate) : undefined}>{displayDate}</time>
+            <time datetime={date.dateTime} aria-label={chronological ? formatDate(post.pubDate) : undefined}>{date.text}</time>
           </a>
         </li>;
       })}

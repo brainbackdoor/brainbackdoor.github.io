@@ -1,12 +1,12 @@
 ---
 import IndexLayout from '../../../layouts/IndexLayout.astro';
 import PlainPostList from '../../../components/PlainPostList.astro';
-import { loadListedPosts } from '../../../lib/collection';
+import { loadPosts } from '../../../lib/collection';
 
-const posts = await loadListedPosts('en');
+const posts = await loadPosts('en');
 ---
 
-<IndexLayout title="Posts · brainbackdoor.com" description="Posts by Donggyu Lee." lang="en" active="archive">
+<IndexLayout title="Posts" description="Posts in English." lang="en" active="archive">
   <h1 class="plain-title">Posts</h1>
   {posts.length > 0 ? <PlainPostList posts={posts} locale="en" /> : <p>No English posts published yet.</p>}
 </IndexLayout>

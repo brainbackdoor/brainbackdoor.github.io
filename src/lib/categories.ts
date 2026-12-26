@@ -12,6 +12,22 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 export type CategorySlug = Category['slug'];
 
+/** 라이프 글은 주소로 열 수 있지만 일반 탐색에는 노출하지 않는다. */
+export function isListedCategory(slug: string): slug is Exclude<CategorySlug, 'life'> {
+  return slug !== 'life' && CATEGORIES.some(category => category.slug === slug);
+}
+
+export const LISTED_CATEGORIES = CATEGORIES.filter((category) => isListedCategory(category.slug));
+
+export type Catalog = 'archive' | 'journal' | 'tech';
+
+export function forCatalog(section: Catalog, category: string) {
+  if (!isListedCategory(category)) return false;
+  if (section === 'journal') return category === 'retrospect';
+  if (section === 'tech') return category === 'guide' || category === 'infra';
+  return true;
+}
+
 const BY_SLUG = new Map<string, string>(CATEGORIES.map((c) => [c.slug, c.label]));
 
 export function categoryLabel(slug: CategorySlug): string {

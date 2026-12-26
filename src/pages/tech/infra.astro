@@ -1,25 +1,4 @@
 ---
-import IndexLayout from '../../layouts/IndexLayout.astro';
-import MissionCard from '../../components/MissionCard.astro';
-import TopicSection from '../../components/TopicSection.astro';
-import { missions, sections } from '../../data/infra';
-import '../../styles/curricula.css';
+import InfraCourse from '../../components/InfraCourse.astro';
 ---
-
-<IndexLayout title="인프라공방 · brainbackdoor.com" description="인프라공방의 실습 미션과 AWS, WAS, 데이터베이스, 네트워크 참고자료." active="curricula">
-  <p class="course-parent"><a href="/curricula/">커리큘럼</a></p>
-  <h1 class="plain-title">인프라공방</h1>
-  <nav class="course-contents" aria-label="과정 목차">
-    <a href="#mission">실습 미션</a>
-    <a href="#resources">참고자료</a>
-    <a href="https://www.inflearn.com/course/인프라-공방-서비스-만들기">인프라공방 강의</a>
-  </nav>
-  <section id="mission" class="course-section" aria-labelledby="infra-mission-title">
-    <h2 id="infra-mission-title">실습 미션</h2>
-    {missions.map((mission) => <MissionCard mission={mission} />)}
-  </section>
-  <section id="resources" class="course-section" aria-labelledby="infra-resources-title">
-    <h2 id="infra-resources-title">참고자료</h2>
-    {sections.map((section) => <TopicSection section={section} />)}
-  </section>
-</IndexLayout>
+<InfraCourse source="infra" />

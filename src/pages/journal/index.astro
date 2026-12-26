@@ -1,11 +1,21 @@
 ---
 import IndexLayout from '../../layouts/IndexLayout.astro';
 import PlainCatalog from '../../components/PlainCatalog.astro';
-import { loadListedPosts } from '../../lib/collection';
-import { forCatalog } from '../../lib/catalog-navigation';
-const posts = (await loadListedPosts('ko')).filter(post => forCatalog('journal', post.category));
+import JournalNumber from '../../components/JournalNumber.astro';
+import { loadPosts } from '../../lib/collection';
+import { getYear } from '../../lib/date';
+const posts = await loadPosts('ko', 'journal');
+const years = [...new Set(posts.map(post => getYear(post.pubDate)))];
 ---
-<IndexLayout title="일상 · brainbackdoor.com" description="회고와 문화에 관해 남긴 글." active="journal">
-  <h1>일상</h1>
+<IndexLayout title="일상" description="회고와 문화에 관해 남긴 글." active="journal" heading="일상" count={posts.length}>
+  {years.length > 0 && <div slot="margin" data-poster="year">
+    <div class="number-poster">
+      <JournalNumber shape="square" code={years[0]} />
+      <JournalNumber shape="year" code={years[0]} />
+    </div>
+    <nav class="edition-years" data-years aria-label="발행 연도">
+      {years.map(y => <a href={'#year-' + y} aria-label={y+'년'}><span>{y.slice(0, 2)}</span>{y.slice(2)}</a>)}
+    </nav>
+  </div>}
   <PlainCatalog {posts} source="journal" />
 </IndexLayout>

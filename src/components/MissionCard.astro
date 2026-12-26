@@ -1,17 +1,32 @@
 ---
 import type { Mission } from '../data/infra';
-interface Props { mission: Mission; }
-const { mission } = Astro.props;
----
+import { courseArticle, type CourseSource } from '../lib/catalog-navigation';
+import { formatCount } from '../lib/edition';
+import JournalNumber from './JournalNumber.astro';
 
-<section id={`mission-${mission.id}`} aria-labelledby={`mission-title-${mission.id}`} class="course-group">
+interface Props { mission: Mission; source: CourseSource }
+const { mission, source } = Astro.props;
+---
+<section id={`mission-${mission.id}`} aria-labelledby={`mission-title-${mission.id}`} class="mission">
   <h3 id={`mission-title-${mission.id}`}>{mission.title}</h3>
-  <div>
-    <ol class="course-steps">
-      {mission.steps.map((step) => <li><a href={step.href}>{step.label}</a></li>)}
-    </ol>
-    <ul class="course-resources" role="list">
-      {mission.links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
-    </ul>
-  </div>
+  <ol class="course-steps" role="list">
+    {mission.steps.map((step, i) => (
+      <li data-step={i + 1}>
+        <a class="stage" {...courseArticle(step.href, source)}>
+          <span class="seq">
+            <span class="print-label">{i + 1}단계 </span>
+            <JournalNumber shape="step" code={formatCount(i + 1)} />
+          </span>
+          <span>{step.label}</span>
+          <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 12H21M13 4L21 12L13 20" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <ul class="links" role="list">
+    <li><a {...courseArticle(mission.requirement, source)}>요구사항</a></li>
+    {mission.links.map(link => <li><a href={link.href}>{link.href.startsWith('/') ? '과정 안내' : link.label + ' ↗'}</a></li>)}
+  </ul>
 </section>

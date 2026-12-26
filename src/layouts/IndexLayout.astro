@@ -6,11 +6,16 @@ import '../styles/index-pages.css';
 interface Props {
   title: string;
   description?: string;
-  active?: NavKey | 'tech' | 'journal';
+  active?: NavKey;
   lang?: 'ko' | 'en';
   noindex?: boolean;
+  heading?: string;
+  count?: number;
+  ogImage?: string;
+  alternate?: string;
+  reading?: boolean;
 }
-const { title, description, active, lang = 'ko', noindex } = Astro.props;
+const { title, description, active, lang = 'ko', noindex, heading, count, ogImage, alternate, reading } = Astro.props;
 const english = lang === 'en';
 const navigation = [
   { key: 'home', label: '글', en: 'Posts', href: '/' },
@@ -19,33 +24,49 @@ const navigation = [
   { key: 'curricula', label: '교육', en: 'Courses', href: '/curricula/' },
   { key: 'about', label: '소개', en: 'About', href: '/about/' },
   { key: 'search', label: '검색', en: 'Search', href: '/search/' },
-] as const;
+];
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const split = Astro.slots.has('margin');
 ---
 <!doctype html>
 <html lang={lang} data-pagefind-ignore={noindex ? 'all' : undefined}>
-  <head><SiteMetadata {title} {description} {lang} {noindex} /></head>
-  <body class="plain-index">
-    <a class="plain-skip" href="#main-content">{english ? 'Skip to content' : '본문으로 건너뛰기'}</a>
+  <head><SiteMetadata {title} {description} {lang} {noindex} {ogImage} tone="journal" /></head>
+  <body class="plain-index" data-edition={reading ? 'read' : active} data-split={split || undefined} id="top">
+    <a class="plain-skip" href={split ? '#edition-start' : '#main-content'}>{english ? 'Skip to content' : '본문으로 건너뛰기'}</a>
     <header class="plain-nav" data-pagefind-ignore>
       <nav aria-label={english ? 'Main navigation' : '주 메뉴'}>
         {navigation.map(item => {
           const href = english && item.key === 'home' ? '/en/posts/' : item.href;
           const currentPage = path === (href.replace(/\/+$/, '') || '/');
           const currentSection = active === item.key || (item.key === 'home' && active === 'archive');
-          return <a href={href} aria-current={currentPage ? 'page' : currentSection ? 'location' : undefined}>
+          return <a href={href} data-section={item.key} aria-current={currentPage ? 'page' : currentSection ? 'location' : undefined}>
             {english ? item.en : item.label}
           </a>;
         })}
       </nav>
+      <div class="index-heading">
+        {heading && <h1 id="catalog">{heading}</h1>}
+        {count !== undefined && <span data-catalog-count>{count}{english ? ' posts' : '편'}</span>}
+        <slot name="heading" />
+      </div>
     </header>
-    <main id="main-content" tabindex="-1"><slot /></main>
-    <footer class="plain-footer" data-pagefind-ignore>
-      <nav aria-label={english ? 'More links' : '더 찾아보기'}>
-        <a href="/tags/">{english ? 'Tags' : '태그'}</a>
-        <a href="/rss.xml">RSS</a>
-        <a href={english ? '/posts/' : '/en/posts/'} hreflang={english ? 'ko' : 'en'} lang={english ? 'ko' : 'en'}>{english ? '한국어' : 'English'}</a>
-      </nav>
-    </footer>
+    <div class="index-body" id={split ? 'edition-start' : undefined} tabindex={split ? -1 : undefined}>
+      {split && <div class="index-margin" data-pagefind-ignore><slot name="margin" /></div>}
+      <div class="index-column">
+        <main id="main-content" tabindex="-1"><slot /></main>
+        <footer class="plain-footer" data-pagefind-ignore>
+          <nav aria-label={english ? 'More links' : '더 찾아보기'}>
+            <a href="/tags/">{english ? 'Tags' : '태그'}</a>
+            <a href="/rss.xml">RSS</a>
+            <a href={alternate || (english ? '/posts/' : '/en/posts/')} hreflang={english ? 'ko' : 'en'} lang={english ? 'ko' : 'en'}>{english ? '한국어' : 'English'}</a>
+            <a href="#top">{english ? 'Back to top ↑' : '맨 위로 ↑'}</a>
+          </nav>
+        </footer>
+      </div>
+    </div>
   </body>
 </html>
+<script>
+  import { installEdition } from '../scripts/edition';
+  installEdition();
+</script>

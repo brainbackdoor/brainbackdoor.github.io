@@ -1,13 +1,16 @@
 ---
 import IndexLayout from '../layouts/IndexLayout.astro';
 import PlainPostList from '../components/PlainPostList.astro';
-import { loadListedPosts } from '../lib/collection';
-const posts = await loadListedPosts('ko');
+import JournalNumber from '../components/JournalNumber.astro';
+import { loadPosts } from '../lib/collection';
+import { publicationCode } from '../lib/edition';
+const posts = await loadPosts('ko');
+const first = posts[0] && publicationCode(posts[0].pubDate);
 ---
-<IndexLayout title="글 목록 · brainbackdoor.com" description="기술과 일상에 관한 기록" active="home">
-  <header class="index-heading">
-    <h1 id="catalog">글 목록</h1>
-    <span>{posts.length}편</span>
-  </header>
+<IndexLayout title="글 목록" description="기술과 일상에 관한 기록" active="home" heading="글 목록" count={posts.length}>
+  {first && <div slot="margin" class="number-poster" data-poster="date">
+    <JournalNumber shape="square" code={first} />
+    <JournalNumber shape="date" code={first} />
+  </div>}
   <PlainPostList {posts} source="home" />
 </IndexLayout>

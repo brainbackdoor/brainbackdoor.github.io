@@ -26,12 +26,13 @@ const { prev, next } = adjacentPosts(post, pool);
 <div class="post-page" id="post-top">
   <div class="reading-layout">
     <article class="post-article" data-pagefind-body>
-      <PostMeta post={post} />
+      <slot name="masthead"><PostMeta post={post} /></slot>
       <TableOfContents headings={headings} lang={lang} variant="mobile" />
       <div class="prose post-content">
         <Content />
       </div>
       {shouldShowOriginalLink(post.sourceUrl, Astro.site) && <p class="post-source" data-pagefind-ignore><a href={post.sourceUrl}>{lang === 'en' ? 'Original post' : '기존 블로그 원문'} ↗</a></p>}
+      <slot name="after-content" />
     </article>
     <TableOfContents headings={headings} lang={lang} variant="desktop" />
   </div>

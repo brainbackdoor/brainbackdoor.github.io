@@ -1,0 +1,123 @@
+/** Run on Astro's static output after pnpm build. No client or network required. */
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.argv[2] || 'dist';
+const page = (route) => readFileSync(join(root, route, 'index.html'), 'utf8');
+const home = page('/');
+const rows = (html) => [...html.matchAll(/<a\b[^>]*\bid="post-([^"]+)"[^>]*>/g)].map((m) => m[1]);
+const publicSlugs = rows(home);
+assert.ok(home.includes('data-edition="home"'), 'home must present the journal');
+assert.ok(publicSlugs.length, 'the current fixture must have posts');
+assert.equal(new Set(publicSlugs).size, publicSlugs.length, 'home row IDs must be unique');
+assert.equal((home.match(/<time\b/g) || []).length, publicSlugs.length);
+assert.ok(home.includes('data-number="square"') && home.includes('data-number="date"'));
+for (const slug of publicSlugs) {
+  assert.ok(
+    !page('/posts/' + slug).includes('name="robots" content="noindex"'),
+    'unlisted post on home',
+  );
+}
+
+const tech = page('/tech');
+const journal = page('/journal');
+assert.ok(tech.includes('data-topics') && tech.includes('href="/tech/infra/"'));
+assert.ok(journal.includes('data-poster="year"'));
+assert.deepEqual([...rows(tech), ...rows(journal)].sort(), [...publicSlugs].sort());
+assert.deepEqual(rows(page('/posts')), publicSlugs);
+const years = [...journal.matchAll(/id="year-(\d+)"/g)].map((m) => m[1]);
+for (const y of years) assert.ok(journal.includes('href="#year-' + y + '"'));
+
+for (const [route, source] of [
+  ['/curricula', 'curricula'],
+  ['/tech/infra', 'infra'],
+]) {
+  const course = page(route);
+  if (source === 'curricula' && course.includes('class="course-index"')) continue;
+  assert.ok(course.includes('id="mission"') && course.includes('id="resources"'), route);
+  const lessons = rows(course);
+  assert.ok(lessons.length && lessons.every((slug) => publicSlugs.includes(slug)));
+  assert.equal(new Set(lessons).size, lessons.length);
+  assert.equal(course.split('?from=' + source + '"').length - 1, lessons.length);
+  for (const mission of course.matchAll(/<section id="mission-[^>]+>(.*?)<\/section>/gs)) {
+    const steps = [...mission[1].matchAll(/data-step="(\d+)"/g)].map((m) => Number(m[1]));
+    assert.ok(steps.length && steps.every((v, i) => v === i + 1));
+    assert.ok(mission[1].includes('요구사항') && mission[1].includes('https://github.com/'));
+  }
+}
+
+const search = page('/search');
+assert.ok(search.includes('data-search-pending') && search.includes('data-count-text'));
+assert.deepEqual(rows(search), publicSlugs);
+assert.ok(!search.includes('class="post-year"'));
+assert.ok(
+  page('/tags').includes('href="/posts/"') || page('/tags').includes('class="plain-links"'),
+);
+
+for (const slug of publicSlugs) {
+  const detail = page('/posts/' + slug);
+  assert.ok(detail.includes('data-edition="read"'), slug + ' missing reading layout');
+  assert.equal(detail.split('data-number="date"').length - 1, 1, slug);
+  assert.ok(detail.includes('data-pagefind-body') && detail.includes('data-reading-return='));
+  assert.ok(!detail.includes('class="post-author"') && detail.includes('href="/about/"'));
+  assert.match(detail, /href="mailto:[^"]+\?subject=[^"]+"/);
+  assert.ok(detail.includes('id="reading-progress"') && detail.includes('id="post-top"'));
+}
+
+// A direct article may be unlisted, but its existing aliases must still work.
+const inventory = JSON.parse(
+  readFileSync(new URL('../docs/migration-inventory.json', import.meta.url), 'utf8'),
+);
+const publicPaths = publicSlugs.map((slug) => '/posts/' + slug);
+const sitemap = readFileSync(join(root, 'sitemap-0.xml'), 'utf8');
+const rss = readFileSync(join(root, 'rss.xml'), 'utf8');
+const pathOf = (value) => decodeURIComponent(new URL(value).pathname).replace(/\/$/, '');
+const indexed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)]
+  .map((m) => pathOf(m[1]))
+  .filter((p) => p.startsWith('/posts/'));
+assert.deepEqual(
+  indexed.sort(),
+  [...publicPaths].sort(),
+  'sitemap only includes public Korean articles',
+);
+assert.deepEqual(
+  [...rss.matchAll(/<item>.*?<link>(.*?)<\/link>/gs)].map((m) => pathOf(m[1])),
+  publicPaths,
+);
+for (const record of inventory.pages) {
+  if (record.collectionStatus !== 'collected' || !record.targetPath?.startsWith('/posts/'))
+    continue;
+  const path = record.targetPath.split(/[?#]/)[0];
+  if (!existsSync(join(root, path, 'index.html'))) continue;
+  const direct = page(path);
+  if (!publicPaths.includes(path)) {
+    assert.ok(
+      direct.includes('name="robots" content="noindex"') &&
+        direct.includes('data-pagefind-ignore="all"'),
+    );
+  }
+  assert.ok(
+    page(record.sourceId).includes('data-target="' + record.targetPath + '"'),
+    record.sourceId,
+  );
+}
+assert.ok(
+  page('/en/posts').includes('lang="en"') && page('/en/posts').includes('data-edition="archive"'),
+);
+for (const route of ['/', '/tech', '/journal', '/curricula', '/tech/infra', '/search']) {
+  const html = page(route);
+  assert.ok(
+    html.includes('href="#edition-start"') && html.includes('id="edition-start"'),
+    route + ' must skip to all content controls',
+  );
+}
+assert.ok(
+  /<main\b[^>]*>\s*<h1\b[^>]*>Posts<\/h1>/.test(page('/en/posts')),
+  'English list title inside the main landmark',
+);
+console.log(
+  'Verified',
+  publicSlugs.length,
+  'public posts, catalog, course, reading, search, sitemap, RSS and legacy entries',
+);

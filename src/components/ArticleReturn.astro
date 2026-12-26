@@ -1,0 +1,27 @@
+---
+interface Props { slug: string; }
+const { slug } = Astro.props;
+---
+
+<div class="article-return" data-pagefind-ignore>
+  <a href="/posts/" data-reading-return={slug}>← 전체 글로 돌아가기</a>
+</div>
+
+<script>
+  import { installArticleReturn } from '../scripts/reading-visit';
+  import { readingSection } from '../lib/catalog-navigation';
+  const section = readingSection(new URLSearchParams(location.search).get('from'));
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.plain-nav [data-section]')) {
+    if (link.dataset.section === section) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-reading-return]')) {
+    if (link.dataset.readingReturn) installArticleReturn(link, link.dataset.readingReturn);
+  }
+</script>
+
+<style>
+  .article-return { max-width: 46rem; margin: 2rem auto 0; }
+  .article-return a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); font-size: .94rem; text-underline-offset: .3em; }
+  .article-return a:hover { text-decoration: underline; }
+</style>

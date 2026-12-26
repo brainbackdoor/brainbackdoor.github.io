@@ -1,12 +1,12 @@
 ---
 import type { TopicSection } from '../data/infra';
-interface Props { section: TopicSection; }
-const { section } = Astro.props;
+import { courseArticle, type CourseSource } from '../lib/catalog-navigation';
+interface Props { section: TopicSection; source: CourseSource }
+const { section, source } = Astro.props;
 ---
-
-<section id={section.id} aria-labelledby={`resource-title-${section.id}`} class="course-group">
+<section id={section.id} aria-labelledby={`resource-title-${section.id}`} class="topic">
   <h3 id={`resource-title-${section.id}`}>{section.title}</h3>
   <ul class="course-reading" role="list">
-    {section.items.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+    {section.items.map(item => <li><a {...courseArticle(item.href, source)}>{item.label}</a></li>)}
   </ul>
 </section>

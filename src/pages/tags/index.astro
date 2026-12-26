@@ -1,16 +1,15 @@
 ---
 import IndexLayout from '../../layouts/IndexLayout.astro';
-import { loadListedPosts } from '../../lib/collection';
+import { loadPosts } from '../../lib/collection';
 import { collectTags } from '../../lib/posts';
 
-const tags = collectTags(await loadListedPosts('ko'));
+const tags = collectTags(await loadPosts('ko'));
 ---
 
-<IndexLayout title="태그 · brainbackdoor.com" description="태그로 글을 모아 봅니다." active="archive">
-  <h1 class="plain-title">태그</h1>
+<IndexLayout title="태그" description="태그로 글을 모아 봅니다." active="archive" heading="태그">
   {tags.length > 0 ? (
     <ul class="plain-links">
       {tags.map(({ tag, count }) => <li><a href={`/tags/${encodeURIComponent(tag)}/`}>{tag}</a> <small>{count}편</small></li>)}
     </ul>
-  ) : <p>아직 공개된 글의 태그가 없습니다.</p>}
+  ) : <p class="plain-note">아직 공개된 글의 태그가 없습니다. <a href="/posts/">전체 글 보기 →</a></p>}
 </IndexLayout>

@@ -1,0 +1,10 @@
+---
+import JournalNumber from './JournalNumber.astro';
+import { formatCount } from '../lib/edition';
+interface Props { total: number }
+const { total } = Astro.props;
+---
+<div class="edition-total" data-count>
+  <JournalNumber code={formatCount(total)} shape="count" />
+  <span><span class="print-label" data-count-text>{total}</span>편</span>
+</div>

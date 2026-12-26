@@ -16,13 +16,14 @@ const { posts, source } = Astro.props;
 </div>
 
 <script>
-  import { catalogPage, postFromCatalog, type Catalog } from '../lib/catalog-navigation';
+  import { catalogSelection, postFromCatalog, type Catalog } from '../lib/catalog-navigation';
   import { categoryLabel, type CategorySlug } from '../lib/categories';
+
+  import { displayCount } from '../scripts/edition';
 
   // Previously shared catalog URLs can include filters and a page number.
   function restoreCatalogQuery(catalog: HTMLElement) {
     const filters = new URLSearchParams(location.search);
-    if (!['q', 'category', 'year', 'page'].some(key => filters.get(key))) return;
 
     const records = [...catalog.querySelectorAll<HTMLElement>('li[data-record]')].map(row => ({
       row,
@@ -31,7 +32,18 @@ const { posts, source } = Astro.props;
       year: row.dataset.year!,
       index: row.dataset.index!,
     }));
-    const result = catalogPage(records, filters);
+    const result = catalogSelection(records, catalog.dataset.plainCatalog as Catalog, filters);
+    const topics = document.querySelector<HTMLElement>('[data-topics]');
+    if (topics) {
+      topics.hidden = false;
+      for (const link of topics.querySelectorAll<HTMLAnchorElement>('a')) {
+        if (!result.legacy && link.dataset.topic === result.topic) link.setAttribute('aria-current', 'true');
+      }
+      displayCount(document.querySelector<HTMLElement>('[data-count]')!, result.total);
+    }
+    if (!result.topic && !result.legacy) return;
+    const total = document.querySelector<HTMLElement>('[data-catalog-count]');
+    if (total) total.textContent = result.total + '편';
     const visible = new Set(result.rows);
     for (const record of records) {
       if (!visible.has(record)) {
@@ -46,8 +58,16 @@ const { posts, source } = Astro.props;
       year.hidden = !year.querySelector('li');
     }
 
+    const years = document.querySelector<HTMLElement>('[data-years]');
+    if (years) {
+      for (const a of years.querySelectorAll('a')) {
+        a.hidden = !result.rows.some(row => '#year-' + row.year === a.hash);
+      }
+      if (!result.total) years.closest<HTMLElement>('[data-poster]')!.hidden = true;
+    }
+    if (!result.legacy) return;
     const category = filters.get('category') as CategorySlug | null;
-    const criteria = [filters.get('q'), category && categoryLabel(category), result.year && result.year + '년']
+    const criteria = [filters.get('q'), category && (categoryLabel(category) || category), result.year && result.year + '년']
       .filter(Boolean);
     const summary = catalog.querySelector<HTMLElement>('[data-filter-summary]')!;
     summary.querySelector('span')!.textContent = [...criteria, `${result.total}편`].join(' · ');

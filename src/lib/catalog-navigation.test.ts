@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest';
-import { articleSlug, catalogPage, catalogReturn, forCatalog, listedByPublication, postFromCatalog } from './catalog-navigation';
+import {
+  articleSlug,
+  catalogPage,
+  catalogSelection,
+  catalogReturn,
+  forCatalog,
+  postFromCatalog,
+  readingSection,
+} from './catalog-navigation';
 
 const rows = Array.from({ length: 25 }, (_, index) => ({
   slug: 'row-' + index,
@@ -10,7 +18,10 @@ const rows = Array.from({ length: 25 }, (_, index) => ({
 
 it('검색·주제·연도의 교집합을 12편씩 나눈다', () => {
   const query = new URLSearchParams({
-    category: 'infra', q: '네트워크'.normalize('NFD') + ' tcp', year: '2024', page: '9',
+    category: 'infra',
+    q: '네트워크'.normalize('NFD') + ' tcp',
+    year: '2024',
+    page: '9',
   });
   const result = catalogPage(rows, query);
 
@@ -22,8 +33,8 @@ it('검색·주제·연도의 교집합을 12편씩 나눈다', () => {
 
 it('기술에는 인프라와 실습, 일상에는 회고·문화가 담기고 라이프는 목록에 싣지 않는다', () => {
   const categories = ['infra', 'guide', 'retrospect', 'life'];
-  expect(categories.filter(category => forCatalog('tech', category))).toEqual(['infra', 'guide']);
-  expect(categories.filter(category => forCatalog('journal', category))).toEqual(['retrospect']);
+  expect(categories.filter((category) => forCatalog('tech', category))).toEqual(['infra', 'guide']);
+  expect(categories.filter((category) => forCatalog('journal', category))).toEqual(['retrospect']);
   expect(forCatalog('archive', 'life')).toBe(false);
 });
 
@@ -32,18 +43,23 @@ it('본문에서 원래 목록의 검색·연도·페이지와 그 글의 앵커
   const href = postFromCatalog('/posts/row-1', 'archive', filters);
   expect(href).toBe('/posts/row-1?from=archive&q=TCP&category=infra&year=2023&page=2');
   const article = new URL(href, 'https://example.com');
-  expect(catalogReturn(article.searchParams, 'row-1').href).toBe('/posts/?q=TCP&category=infra&year=2023&page=2#post-row-1');
+  expect(catalogReturn(article.searchParams, 'row-1').href).toBe(
+    '/posts/?q=TCP&category=infra&year=2023&page=2#post-row-1',
+  );
 });
 
 it('꽃과 홈은 각각 고른 꽃과 최근 글 행으로, 낯선 출처는 전체 글로 돌아간다', () => {
   expect(catalogReturn(new URLSearchParams('from=blossom'), 'work').href).toBe('/#flower-work');
   expect(catalogReturn(new URLSearchParams('from=home'), 'work').href).toBe('/#post-work');
-  expect(catalogReturn(new URLSearchParams('from=https://elsewhere.example/'), 'work').href).toBe('/posts/');
+  expect(catalogReturn(new URLSearchParams('from=https://elsewhere.example/'), 'work').href).toBe(
+    '/posts/',
+  );
 });
 
 it('공방 실습에서 들어간 글은 같은 실습 단계로 돌아간다', () => {
   expect(catalogReturn(new URLSearchParams('from=mission'), 'server')).toEqual({
-    href: '/tech/#mission-server', label: '인프라공방',
+    href: '/tech/#mission-server',
+    label: '인프라공방',
   });
 });
 
@@ -59,12 +75,57 @@ it('중첩된 글 주소와 URI를 한 번만 디코딩해 SSR에서 발행한 �
   expect(articleSlug(new URL('/posts/%XX', origin))).toBeUndefined();
 });
 
-it('공개 목록에서 라이프를 숨기고 날짜가 같은 글도 입력 순서와 무관하게 정렬한다', () => {
-  const older = { lang: 'ko', slug: 'older', category: 'guide' as const, pubDate: new Date('2023-01-01') };
-  const newer = { ...older, slug: 'a', pubDate: new Date('2024-01-01') };
-  const hidden = { ...newer, slug: 'private', category: 'life' as const };
-  const posts = [older, { ...newer, slug: 'z' }, hidden, newer];
-  const expected = ['a', 'z', 'older'];
-  expect(listedByPublication(posts).map(post => post.slug)).toEqual(expected);
-  expect(listedByPublication([...posts].reverse()).map(post => post.slug)).toEqual(expected);
+it('새 기술 분류는 전체를 보여주며 옛 검색과 페이지의 의미를 바꾸지 않는다', () => {
+  const filters = new URLSearchParams('topic=infra');
+  const result = catalogSelection(rows, 'tech', filters);
+  expect(result.rows).toHaveLength(24);
+  expect(result.pages).toBe(1);
+  expect(catalogSelection(rows, 'tech', new URLSearchParams('category=infra')).rows).toHaveLength(
+    12,
+  );
+  expect(catalogSelection(rows, 'tech', new URLSearchParams('topic=life')).topic).toBe('');
+  expect(catalogSelection(rows, 'journal', filters).topic).toBe('');
+  expect(catalogSelection(rows, 'tech', new URLSearchParams('topic=guide&q=TCP')).topic).toBe('');
+  expect(catalogSelection(rows, 'archive', new URLSearchParams()).rows).toHaveLength(25);
+  const href = postFromCatalog('/posts/b', 'tech', filters);
+  expect(href).toBe('/posts/b?from=tech&topic=infra');
+  expect(catalogReturn(new URL(href, 'https://example.org').searchParams, 'b').href).toBe(
+    '/tech/?topic=infra#post-b',
+  );
+});
+
+it('returns to the actual lesson, preserving the old mission source', () => {
+  for (const [from, path] of [
+    ['curricula', '/curricula/'],
+    ['infra', '/tech/infra/'],
+  ]) {
+    const back = catalogReturn(new URLSearchParams({ from, q: 'no' }), 'tcp-error-recovery');
+    expect(back.href).toBe(path + '#post-tcp-error-recovery');
+  }
+});
+
+it('keeps only search terms on a return from full text search', () => {
+  const params = new URLSearchParams({
+    from: 'search',
+    q: '대역폭 & TCP',
+    category: 'guide',
+    page: '2',
+  });
+  expect(catalogReturn(params, 'a').href).toBe(
+    '/search/?' + new URLSearchParams({ q: '대역폭 & TCP' }) + '#post-a',
+  );
+});
+it('accepts a single tag segment and rejects path traversal', () => {
+  const back = (tag: string) => catalogReturn(new URLSearchParams({ from: 'tag', tag }), 'a').href;
+  expect(back('K C++')).toBe('/tags/K%20C%2B%2B/#post-a');
+  for (const tag of ['..', '.', '', 'a/b']) expect(back(tag)).toBe('/tags/');
+});
+
+it('keeps article menu in the same section as its return destination', () => {
+  expect(readingSection('mission')).toBe('tech');
+  expect(readingSection('infra')).toBe('curricula');
+  for (const key of ['curricula', 'tech', 'journal', 'search'])
+    expect(readingSection(key)).toBe(key);
+  for (const key of ['tag', 'blossom', 'about', '__proto__', null])
+    expect(readingSection(key)).toBe('home');
 });

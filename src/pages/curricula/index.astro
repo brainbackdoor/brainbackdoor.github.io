@@ -1,10 +1,12 @@
 ---
+import InfraCourse from '../../components/InfraCourse.astro';
 import IndexLayout from '../../layouts/IndexLayout.astro';
 import { curricula } from '../../data/curricula';
 import '../../styles/curricula.css';
 ---
 
-<IndexLayout title="커리큘럼 · brainbackdoor.com" description="인프라공방과 커리큘럼별 실습 미션, 학습 자료." active="curricula">
+{curricula.length === 1 && curricula[0].id === 'infra' ? <InfraCourse source="curricula" /> :
+<IndexLayout title="커리큘럼" description="인프라공방과 커리큘럼별 실습 미션, 학습 자료." active="curricula">
   <h1 class="plain-title">커리큘럼</h1>
   <ul class="course-index" role="list">
     {curricula.map((course) => (
@@ -15,4 +17,4 @@ import '../../styles/curricula.css';
       </li>
     ))}
   </ul>
-</IndexLayout>
+</IndexLayout>}

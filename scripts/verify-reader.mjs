@@ -1,0 +1,455 @@
+/** After pnpm build, with playwright and Chromium available:
+ * node scripts/verify-reader.mjs [all|step] [dist] [optional screenshot directory]
+ * The static site is served to a real browser with all outside requests blocked.
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { join, resolve, sep } from 'node:path';
+import { statSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const [step = 'all', directory = 'dist', shots] = process.argv.slice(2);
+const root = resolve(directory);
+const site = 'https://edition.test';
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+try {
+  await Promise.all(
+    [
+      [1280, 900],
+      [768, 1024],
+      [390, 844],
+      [320, 740],
+    ].map(async ([width, height]) => {
+      const reduced = width === 320,
+        touch = width === 390;
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: touch,
+        reducedMotion: reduced ? 'reduce' : 'no-preference',
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(4500);
+      page.on('pageerror', (error) =>
+        errors.push([width, page.url().slice(0, 100), error.name, error.message]),
+      );
+      await page.route('**/*', (route) => {
+        const u = new URL(route.request().url());
+        if (u.origin !== site) return route.abort();
+        let path = resolve(root, '.' + decodeURIComponent(u.pathname));
+        if (path !== root && !path.startsWith(root + sep)) return route.abort();
+        if (statSync(path, { throwIfNoEntry: false })?.isDirectory())
+          path = join(path, 'index.html');
+        return statSync(path, { throwIfNoEntry: false })?.isFile()
+          ? route.fulfill({ path })
+          : route.fulfill({ status: 404, body: 'Not found' });
+      });
+      const run = (n) => step === 'all' || step === String(n);
+      const one = (s) => page.locator(s).first();
+      const settle = () =>
+        page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((ok) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(() => ok())),
+            ),
+          );
+        });
+      const go = async (path) => {
+        let response = await page.goto(site + path);
+        assert.equal(response.status(), 200);
+        await settle();
+      };
+      const scroll = async (y) => {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await settle();
+      };
+      const shot = async (name) => {
+        await settle();
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          'overflow ' + name,
+        );
+        if (shots)
+          await page.screenshot({
+            path: join(shots, name + width + '.png'),
+            animations: 'disabled',
+          });
+      };
+      const selected = () => one('[data-selected]').getAttribute('id');
+      try {
+        if (run(1)) {
+          await go('/');
+          const first = await selected(),
+            date = one('[data-poster] svg:visible');
+          const size = async () => (await date.boundingBox()).width;
+          const full = await size();
+          for (const y of [2, 8]) {
+            await scroll(y);
+            assert.equal(await selected(), first, 'small scroll jumps to another post');
+          }
+          await scroll(115);
+          const mid = await size();
+          await scroll(265);
+          const end = await size();
+          if (touch)
+            assert.ok(
+              full > mid && mid > end && end > full * 0.4,
+              'sticky date should shrink progressively',
+            );
+          else assert.equal(end, full);
+          await shot('scroll');
+          await scroll(0);
+          assert.equal(await size(), full);
+          if (width === 1280) {
+            const second = page.locator('.post-index a').nth(1);
+            const y = await second.evaluate((e) => {
+              const r = e.getBoundingClientRect(),
+                a = document.querySelector('.post-index a').getBoundingClientRect();
+              return Math.round((r.top + r.bottom - a.top - a.bottom) / 4);
+            });
+            await scroll(y - 4);
+            const before = await selected();
+            await scroll(y + 2);
+            assert.equal(await selected(), before, 'boundary oscillation');
+            await scroll(y + 18);
+            assert.notEqual(await selected(), before);
+          }
+          const link = page.locator('.post-index a').nth(6);
+          const id = await link.getAttribute('id');
+          await link.click();
+          await page.waitForSelector('.article-head');
+          await one('[data-reading-return]').click();
+          await page.waitForSelector('.post-index');
+          await page.waitForFunction(
+            (key) => document.querySelector('[data-selected]')?.id === key,
+            id,
+          );
+          await go('/journal/');
+          await shot('journal');
+          assert.ok(
+            await page.evaluate(
+              () =>
+                parseFloat(getComputedStyle(document.querySelector('.post-year-label')).fontSize) <=
+                17,
+            ),
+            'year label too strong',
+          );
+          for (const year of ['2020', '2018', '2025']) {
+            await one('[data-years] a[href="#year-' + year + '"]').click();
+            await settle();
+            assert.equal(
+              await one('[data-years] [aria-current]').getAttribute('href'),
+              '#year-' + year,
+            );
+            assert.ok(
+              await one('#year-' + year + ' a').evaluate((e) => {
+                const r = e.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight;
+              }),
+            );
+          }
+        }
+        if (run(2)) {
+          await go('/');
+          const quote = one('#passage'),
+            toggle = one('[aria-controls="passage"]');
+          assert.equal(await quote.count(), 1);
+          assert.equal(await quote.isVisible(), width > 760);
+          await shot('home');
+          if (width > 760) {
+            await one('#post-springcamp-2026').focus();
+            assert.match(await quote.innerText(), /톰캣/);
+            const same = page.locator('[data-number-year="2023"][data-number-date="1109"]');
+            assert.equal(await same.count(), 7);
+            const samples = new Set();
+            for (const row of await same.all()) {
+              await row.focus();
+              await settle();
+              assert.equal(
+                await quote.getAttribute('cite'),
+                await row.evaluate((e) => new URL(e.href).pathname),
+              );
+              samples.add(await quote.innerText());
+            }
+            assert.equal(samples.size, 7);
+            await same.first().hover();
+            await settle();
+            assert.equal(await quote.innerText(), Array.from(samples)[0]);
+            await shot('same-day');
+            await toggle.click();
+            assert.equal(await quote.isVisible(), false);
+            await same.last().focus();
+            assert.equal(await quote.isVisible(), false);
+            await toggle.click();
+            assert.ok(await quote.isVisible());
+            if (width === 1280) {
+              const missing = await page.evaluate(async () => {
+                const normalize = (s) => s.replace(/\s+/g, ' ').trim();
+                const bad = [];
+                for (const row of document.querySelectorAll('.post-index a[data-passage]')) {
+                  const doc = new DOMParser().parseFromString(
+                    await (await fetch(row.href)).text(),
+                    'text/html',
+                  );
+                  if (
+                    !normalize(doc.querySelector('.post-content')?.textContent || '').includes(
+                      normalize(row.dataset.passage),
+                    )
+                  )
+                    bad.push(row.id);
+                }
+                return bad;
+              });
+              assert.deepEqual(missing, []);
+            }
+            await same.first().evaluate((e) => {
+              delete e.dataset.passage;
+              e.focus();
+            });
+            assert.equal(await quote.isVisible(), false);
+            assert.equal(await toggle.isVisible(), false);
+          }
+        }
+        if (run(3)) {
+          await go('/posts/tcp-error-recovery/');
+          const section = one('.related-posts');
+          assert.deepEqual(await section.locator('a strong').allTextContents(), [
+            'TCP keep-alive',
+            'bufferbloat과 buffer overflow',
+          ]);
+          await section.scrollIntoViewIfNeeded();
+          await shot('related');
+          if (width === 1280) {
+            await go('/');
+            const pairs = await page.evaluate(async () => {
+              const rows = [...document.querySelectorAll('.post-index a')];
+              const paths = new Set(rows.map((e) => e.pathname.replace(/\/$/, '')));
+              const combinations = new Set();
+              for (const row of rows) {
+                const doc = new DOMParser().parseFromString(
+                  await (await fetch(row.href)).text(),
+                  'text/html',
+                );
+                const links = (s) =>
+                  [...doc.querySelectorAll(s + ' a')].map((a) => a.pathname.replace(/\/$/, ''));
+                const recs = links('.related-posts'),
+                  excluded = links('.adjacent-nav').concat(row.pathname.replace(/\/$/, ''));
+                if (
+                  new Set(recs).size !== recs.length ||
+                  recs.length > 2 ||
+                  recs.some((p) => !paths.has(p) || excluded.includes(p))
+                )
+                  throw Error('bad recommendations for ' + row.id);
+                if (recs.length === 2) combinations.add(recs.sort().join(','));
+              }
+              return combinations.size;
+            });
+            assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
+          }
+        }
+        if (run(4)) {
+          await go('/tech/');
+          const title = one('.post-index a > span');
+          await shot('tech');
+          assert.equal(await title.evaluate((e) => getComputedStyle(e).textWrapStyle), 'balance');
+          assert.ok(
+            await page
+              .locator('.post-index a')
+              .evaluateAll((rows) =>
+                rows.every(
+                  (e) =>
+                    e.querySelector('span').getBoundingClientRect().right <
+                    e.querySelector('time').getBoundingClientRect().left,
+                ),
+              ),
+          );
+          for (const [path, from] of [
+            ['/curricula/', 'curricula'],
+            ['/tech/infra/', 'infra'],
+          ]) {
+            await go(path);
+            const guides = page.locator('.syllabus a[id^=post-]');
+            assert.deepEqual(await guides.allTextContents(), ['학습 목표', '미션 진행방법']);
+            for (const [s, n] of [
+              ['.mission .stage', 6],
+              ['.mission .links a[id^=post-]', 2],
+              ['.mission a[href^="/tech/infra"]', 0],
+              ['.mission a[href^="https://github.com/"]', 2],
+              ['#resources .course-reading a', 11],
+              ['.syllabus nav [aria-current]', 1],
+              ['.syllabus a[href*="inflearn.com"]', 1],
+            ]) {
+              assert.equal(await page.locator(s).count(), n, s);
+            }
+            await shot(from);
+            for (let i = 0; i < 2; i++) {
+              if (i === 1 && width > 760) await scroll(10000);
+              const guide = guides.nth(i),
+                id = await guide.getAttribute('id');
+              const position = await page.evaluate(() => scrollY);
+              await guide.press('Enter');
+              await page.waitForSelector('.article-head');
+              assert.equal(new URL(page.url()).search, '?from=' + from);
+              const back = one('[data-reading-return]');
+              await page.waitForFunction(
+                (hash) => document.querySelector('[data-reading-return]').hash === hash,
+                '#' + id,
+              );
+              await back.press('Enter');
+              await page.waitForFunction((id) => document.activeElement?.id === id, id);
+              await settle();
+              assert.equal(new URL(page.url()).pathname, path);
+              if (width > 760)
+                assert.ok(
+                  Math.abs((await page.evaluate(() => scrollY)) - position) < 4,
+                  'sticky link lost reading position',
+                );
+            }
+          }
+        }
+        if (run(5)) {
+          const search = async (query) => {
+            await go('/search/?q=' + encodeURIComponent(query));
+            await page.waitForSelector('[data-search-pending]', { state: 'detached' });
+            await settle();
+          };
+          await search('TCP');
+          const rows = page.locator('#search-results li a');
+          const rank = await page.evaluate(async () => {
+            const api = await import('/pagefind/pagefind.js');
+            return Promise.all(
+              (await api.search('TCP')).results.map(async (r) =>
+                new URL((await r.data()).url, location.href).pathname.replace(/\/$/, ''),
+              ),
+            );
+          });
+          assert.ok((await rows.count()) >= 7);
+          assert.deepEqual(
+            await rows.evaluateAll((links) => links.map((e) => e.pathname.replace(/\/$/, ''))),
+            rank,
+          );
+          assert.ok(
+            (await rows.locator('small mark').count()) >= 3,
+            'missing Pagefind body matches',
+          );
+          assert.match(await one('#search-results small mark').innerText(), /^TCP$/i);
+          await shot('search');
+          const id = await rows.nth(1).getAttribute('id');
+          await rows.nth(1).press('Enter');
+          await page.waitForSelector('.article-head');
+          await one('[data-reading-return]').press('Enter');
+          await page.waitForFunction((key) => document.activeElement?.id === key, id);
+          assert.equal(await one('#query').inputValue(), 'TCP');
+          assert.equal(await rows.count(), rank.length);
+          await search('SpringCamp');
+          assert.equal(await rows.count(), 1);
+          assert.equal(await rows.locator('mark').count(), 0, 'title-only match');
+          await search('톰캣');
+          assert.ok((await rows.locator('mark').count()) > 0);
+          await search('qzwtivl'.repeat(40));
+          assert.equal(
+            await rows.locator('mark').count(),
+            0,
+            'partial index tokens are not literal matches',
+          );
+          await shot('long-search');
+          await search('zxqwryiizpq');
+          assert.equal(await rows.count(), 0);
+          assert.ok(await one('#search-alternative').isVisible());
+          await page.route('**/pagefind/pagefind.js', (r) => r.abort(), { times: 1 });
+          await search('test');
+          assert.match(await one('#search-status').innerText(), /못했습니다/);
+        }
+        if (run(6)) {
+          await page.addInitScript(() => {
+            window.addEventListener('pagereveal', (event) => {
+              window.dateEffects = [];
+              if (event.viewTransition)
+                event.viewTransition.ready.then(
+                  () => {
+                    window.dateEffects = document
+                      .getAnimations()
+                      .map((a) => a.effect?.pseudoElement || a.animationName || '')
+                      .filter((n) => n.includes('reading-date'));
+                  },
+                  () => {},
+                );
+            });
+          });
+          for (const [path, sel] of [
+            ['/', '[data-number-year="2023"][data-number-date="1109"]'],
+            ['/tech/', '.post-index a'],
+            ['/posts/', '.post-index a'],
+            ['/journal/', '.post-index a'],
+            ['/search/?q=TCP', '#search-results .post-index a'],
+          ]) {
+            await go(path);
+            await page.waitForSelector('[data-search-pending]', { state: 'detached' });
+            const item = page.locator(sel).nth(path === '/' ? 2 : 0);
+            const expected = await item.getAttribute('data-number-date');
+            const id = await item.getAttribute('id');
+            if (touch) await item.tap();
+            else await item.press('Enter');
+            await page.waitForSelector('.dateline svg');
+            await settle();
+            assert.equal(
+              await page
+                .locator('.dateline [data-digit]')
+                .evaluateAll((ns) => ns.map((n) => n.dataset.digit).join('')),
+              expected,
+            );
+            assert.equal(
+              await one('[data-reading-return]').getAttribute('data-reading-return'),
+              id.slice(5),
+            );
+            if (!reduced)
+              await page.waitForFunction(() => window.dateEffects?.length > 0, null, {
+                timeout: 1500,
+              });
+            else assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+            if (!reduced) {
+              const effects = await page.evaluate(() => window.dateEffects);
+              for (const name of ['old', 'group', 'new']) {
+                assert.ok(
+                  effects.includes('::view-transition-' + name + '(reading-date)'),
+                  path + ' date ' + name,
+                );
+              }
+            }
+            if (path === '/') await shot('reading');
+            await one('[data-reading-return]').click();
+            await page.waitForSelector('#' + id);
+            await settle();
+            assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+          }
+          await go('/posts/tcp-error-recovery/');
+          assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+          const next = await one('.related-posts a').evaluate((a) => a.pathname);
+          await one('.related-posts a').click();
+          await page.waitForURL(
+            (url) => url.pathname.replace(/\/$/, '') === next.replace(/\/$/, ''),
+          );
+          await page.waitForSelector('.article-head');
+          await settle();
+          assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+        }
+        console.log('PASS', step, width);
+      } catch (error) {
+        errors.push([
+          width,
+          page.url(),
+          error.message.slice(0, 210),
+          error.stack.split('\n').find((l) => l.includes('verify-reader')),
+        ]);
+      } finally {
+        await page.close();
+      }
+    }),
+  );
+} finally {
+  await browser.close();
+}
+if (errors.length) {
+  console.error(errors);
+  process.exitCode = 1;
+}

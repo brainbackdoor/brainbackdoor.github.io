@@ -1,0 +1,17 @@
+---
+import { editionFigures, figureForm, type FigureShape } from '../lib/edition';
+
+interface Props { code: string; shape: FigureShape }
+const { code, shape } = Astro.props;
+const { figures, box } = figureForm(code, shape);
+---
+<svg data-number={shape} aria-hidden="true" viewBox={'0 0 ' + box} focusable="false">
+  {figures.map(({ x, y, digit, blue }) => (
+    <g transform={'translate(' + x + ' ' + y + ')'}>
+      <path data-digit={digit} d={editionFigures[digit]} fill-rule="evenodd" fill={blue ? '#203bc0' : '#1b1a20'} />
+    </g>
+  ))}
+  {shape === 'square' && <path d="M82 130L136 80L108 139Z" fill="#f44a25" style="mix-blend-mode:multiply" />}
+  {shape === 'date' && <circle cx="222" cy="93" r="12" fill="#ee4c2d" />}
+  {shape === 'count' && <path d="M83 111L125 72L104 115Z" fill="#f44a25" style="mix-blend-mode:multiply" />}
+</svg>

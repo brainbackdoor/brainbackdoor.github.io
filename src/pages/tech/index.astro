@@ -1,12 +1,24 @@
 ---
 import IndexLayout from '../../layouts/IndexLayout.astro';
 import PlainCatalog from '../../components/PlainCatalog.astro';
-import { loadListedPosts } from '../../lib/collection';
-import { forCatalog } from '../../lib/catalog-navigation';
-const posts = (await loadListedPosts('ko')).filter(post => forCatalog('tech', post.category));
+import EditionCount from '../../components/EditionCount.astro';
+import { loadPosts } from '../../lib/collection';
+import { categoryLabel } from '../../lib/categories';
+const posts = await loadPosts('ko', 'tech');
+const topics = ['infra', 'guide'] as const;
 ---
-<IndexLayout title="기술 · brainbackdoor.com" description="인프라공방의 실습 과정과 기술 글." active="tech">
-  <h1>기술</h1>
-  <p><a href="/tech/infra/">인프라공방 과정</a></p>
+<IndexLayout title="기술" description="인프라공방의 실습 과정과 기술 글." active="tech" heading="기술">
+  <div slot="margin" class="technical">
+    <EditionCount total={posts.length} />
+    <nav class="topics" data-topics aria-label="기술 글 분류" hidden>
+      <a href="/tech/" data-topic=""><span>전체</span><small>{posts.length}</small></a>
+      {topics.map(topic => (
+        <a href={'/tech/?topic=' + topic} data-topic={topic}><span>{categoryLabel(topic)}</span>
+          <small>{posts.filter(post => post.category === topic).length}</small>
+        </a>
+      ))}
+    </nav>
+    <a class="edition-link" href="/tech/infra/">인프라공방 과정 <span aria-hidden="true">→</span></a>
+  </div>
   <PlainCatalog {posts} source="tech" />
 </IndexLayout>

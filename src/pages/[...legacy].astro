@@ -1,10 +1,10 @@
 ---
 import inventory from '../../docs/migration-inventory.json';
-import { loadPosts } from '../lib/collection';
+import { loadEntries, toSummary } from '../lib/collection';
 import { legacyRedirects } from '../lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await loadPosts('ko');
+  const posts = (await loadEntries('ko')).map(toSummary);
   const availableTargets = new Set([
     ...posts.map(post => post.href),
     '/', '/about', '/posts', '/curricula', '/tech/infra', '/tags', '/search',

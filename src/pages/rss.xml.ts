@@ -1,17 +1,17 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { loadListedPosts } from '../lib/collection';
+import { loadPosts } from '../lib/collection';
 
 /**
  * 푸터가 /rss.xml 을 가리키는데 라우트가 없어 링크가 깨져 있었다.
  * site 는 astro.config.mjs 에서 지정하므로 context.site 는 항상 존재한다.
  */
 export async function GET(context: APIContext) {
-  const posts = await loadListedPosts('ko');
+  const posts = await loadPosts('ko');
 
   return rss({
-    title: '씨유 · brainbackdoor',
-    description: '만들고 부수며 배웁니다.',
+    title: '기술과 일상에 관한 기록',
+    description: '기술과 일상에 관한 기록',
     site: context.site!,
     items: posts.map((p) => ({
       title: p.title,

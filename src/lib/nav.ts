@@ -1,16 +1,23 @@
-/**
- * 헤더 nav의 단일 출처.
- *
- * key를 유니온 타입으로 묶는다. 예전에는 `active`가 string이라 존재하지 않는
- * 키('archive')를 넘겨도 타입체크를 통과했고, 현재 위치 표시가 조용히 꺼져 있었다.
- *
- * 인프라공방은 커리큘럼 목록 아래에 두고 상세 주소 /tech/infra는 유지한다.
- */
+import { isListedCategory } from './categories';
+
 export const NAV_ITEMS = [
-  { key: 'home', label: '홈', href: '/' },
-  { key: 'archive', label: '글', href: '/posts' },
-  { key: 'curricula', label: '커리큘럼', href: '/curricula' },
-  { key: 'about', label: '소개', href: '/about' },
+  { key: 'home', label: '글', href: '/' },
+  { key: 'tech', label: '기술', href: '/tech/' },
+  { key: 'journal', label: '일상', href: '/journal/' },
+  { key: 'curricula', label: '교육', href: '/curricula/' },
+  { key: 'about', label: '소개', href: '/about/' },
+  { key: 'search', label: '검색', href: '/search/' },
 ] as const;
 
-export type NavKey = (typeof NAV_ITEMS)[number]['key'] | 'tech' | 'journal' | 'search';
+export type NavKey = (typeof NAV_ITEMS)[number]['key'] | 'archive';
+export const EN_NAV_ITEMS = [{ key: 'home', label: 'Posts', href: '/en/posts/' }] as const;
+
+type MenuEntry = { category: string; tags: readonly string[] };
+
+/** Only public material can open a new destination in the shared menu. */
+export function menuAvailability(ko: MenuEntry[], en: MenuEntry[]) {
+  return {
+    tags: ko.some(post => isListedCategory(post.category) && post.tags.length > 0),
+    english: en.some(post => isListedCategory(post.category)),
+  };
+}

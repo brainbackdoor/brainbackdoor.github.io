@@ -23,9 +23,14 @@ const routes = {
   journal: { section: 'journal', path: '/journal/', label: '일상 글', anchor: 'post-' },
   tech: { section: 'tech', path: '/tech/', label: '기술 글', anchor: 'post-' },
   home: { section: 'home', path: '/', label: '최근 글', anchor: 'post-' },
-  blossom: { section: 'home', path: '/', label: '선택한 꽃', anchor: 'flower-' },
-  mission: { section: 'tech', path: '/tech/', label: '인프라공방', anchor: 'mission-' },
+  blossom: { section: 'home', path: '/', label: '글 목록', anchor: 'flower-' },
+  mission: { section: 'tech', path: '/tech/', label: '기술 글', anchor: 'mission-' },
 } as const;
+
+export function returnText(label: string) {
+  const particle = ['글 목록', '인프라공방', '교육'].includes(label) ? '으로' : '로';
+  return '← ' + label + particle + ' 돌아가기';
+}
 
 export function readingSection(from: string | null) {
   return from && Object.hasOwn(routes, from) ? routes[from as keyof typeof routes].section : 'home';

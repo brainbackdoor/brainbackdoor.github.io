@@ -4,6 +4,7 @@ import {
   catalogPage,
   catalogSelection,
   catalogReturn,
+  returnText,
   forCatalog,
   postFromCatalog,
   readingSection,
@@ -48,7 +49,7 @@ it('본문에서 원래 목록의 검색·연도·페이지와 그 글의 앵커
   );
 });
 
-it('꽃과 홈은 각각 고른 꽃과 최근 글 행으로, 낯선 출처는 전체 글로 돌아간다', () => {
+it('이전 주소와 홈은 각각 원래 글 행으로, 낯선 출처는 전체 글로 돌아간다', () => {
   expect(catalogReturn(new URLSearchParams('from=blossom'), 'work').href).toBe('/#flower-work');
   expect(catalogReturn(new URLSearchParams('from=home'), 'work').href).toBe('/#post-work');
   expect(catalogReturn(new URLSearchParams('from=https://elsewhere.example/'), 'work').href).toBe(
@@ -56,10 +57,10 @@ it('꽃과 홈은 각각 고른 꽃과 최근 글 행으로, 낯선 출처는 �
   );
 });
 
-it('공방 실습에서 들어간 글은 같은 실습 단계로 돌아간다', () => {
+it('이전 미션 주소는 현재 기술 목록의 같은 글로 돌아간다', () => {
   expect(catalogReturn(new URLSearchParams('from=mission'), 'server')).toEqual({
     href: '/tech/#mission-server',
-    label: '인프라공방',
+    label: '기술 글',
   });
 });
 
@@ -128,4 +129,12 @@ it('keeps article menu in the same section as its return destination', () => {
     expect(readingSection(key)).toBe(key);
   for (const key of ['tag', 'blossom', 'about', '__proto__', null])
     expect(readingSection(key)).toBe('home');
+});
+
+it('이전 주소도 도착하는 지면에 맞춰 복귀 문구를 읽는다', () => {
+  const text = (from: string) => returnText(catalogReturn(new URLSearchParams({ from }), 'a').label);
+  expect(text('blossom')).toBe('← 글 목록으로 돌아가기');
+  expect(text('mission')).toBe('← 기술 글로 돌아가기');
+  expect(text('infra')).toBe('← 인프라공방으로 돌아가기');
+  expect(text('archive')).toBe('← 전체 글로 돌아가기');
 });

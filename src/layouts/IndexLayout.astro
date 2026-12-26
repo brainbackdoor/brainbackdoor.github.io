@@ -1,6 +1,7 @@
 ---
 import SiteMetadata from '../components/SiteMetadata.astro';
-import type { NavKey } from '../lib/nav';
+import { EN_NAV_ITEMS, NAV_ITEMS, menuAvailability, type NavKey } from '../lib/nav';
+import { loadEntries } from '../lib/collection';
 import '../styles/index-pages.css';
 
 interface Props {
@@ -17,14 +18,11 @@ interface Props {
 }
 const { title, description, active, lang = 'ko', noindex, heading, count, ogImage, alternate, reading } = Astro.props;
 const english = lang === 'en';
-const navigation = [
-  { key: 'home', label: '글', en: 'Posts', href: '/' },
-  { key: 'tech', label: '기술', en: 'Tech', href: '/tech/' },
-  { key: 'journal', label: '일상', en: 'Journal', href: '/journal/' },
-  { key: 'curricula', label: '교육', en: 'Courses', href: '/curricula/' },
-  { key: 'about', label: '소개', en: 'About', href: '/about/' },
-  { key: 'search', label: '검색', en: 'Search', href: '/search/' },
-];
+const navigation = english ? EN_NAV_ITEMS : NAV_ITEMS;
+const menus = menuAvailability(
+  (await loadEntries('ko')).map(entry => entry.data),
+  (await loadEntries('en')).map(entry => entry.data),
+);
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const split = Astro.slots.has('margin');
 ---
@@ -49,13 +47,14 @@ const split = Astro.slots.has('margin');
     <header class="plain-nav" data-pagefind-ignore>
       <nav aria-label={english ? 'Main navigation' : '주 메뉴'}>
         {navigation.map(item => {
-          const href = english && item.key === 'home' ? '/en/posts/' : item.href;
+          const href = item.href;
           const currentPage = path === (href.replace(/\/+$/, '') || '/');
           const currentSection = active === item.key || (item.key === 'home' && active === 'archive');
           return <a href={href} data-section={item.key} aria-current={currentPage ? 'page' : currentSection ? 'location' : undefined}>
-            {english ? item.en : item.label}
+            {item.label}
           </a>;
         })}
+        {english && <a href={alternate || '/posts/'} hreflang="ko" lang="ko">한국어</a>}
       </nav>
       <div class="index-heading">
         {heading && <h1 id="catalog">{heading}</h1>}
@@ -69,9 +68,9 @@ const split = Astro.slots.has('margin');
         <main id="main-content" tabindex="-1"><slot /></main>
         <footer class="plain-footer" data-pagefind-ignore>
           <nav aria-label={english ? 'More links' : '더 찾아보기'}>
-            <a href="/tags/">{english ? 'Tags' : '태그'}</a>
-            <a href="/rss.xml">RSS</a>
-            <a href={alternate || (english ? '/posts/' : '/en/posts/')} hreflang={english ? 'ko' : 'en'} lang={english ? 'ko' : 'en'}>{english ? '한국어' : 'English'}</a>
+            {!english && menus.tags && <a href="/tags/">태그</a>}
+            <a href="/rss.xml" hreflang="ko">{english ? 'RSS (한국어)' : 'RSS'}</a>
+            {!english && menus.english && <a href={alternate || '/en/posts/'} hreflang="en" lang="en">English</a>}
             <a href="#top">{english ? 'Back to top ↑' : '맨 위로 ↑'}</a>
           </nav>
         </footer>

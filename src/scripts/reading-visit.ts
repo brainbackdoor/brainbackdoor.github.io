@@ -1,4 +1,4 @@
-import { articleSlug, catalogReturn } from '../lib/catalog-navigation';
+import { articleSlug, catalogReturn, returnText } from '../lib/catalog-navigation';
 
 interface ReadingVisit {
   rowId: string;
@@ -56,7 +56,7 @@ function restoreVisit(visit: ReadingVisit) {
   row.dispatchEvent(new Event('reading-restored'));
 }
 
-/** Called once after the source page has laid out its list or selected flower. */
+/** Called once after the source page has laid out its list. */
 export function installReadingVisits() {
   if (installed) return;
   installed = true;
@@ -111,8 +111,7 @@ export function installArticleReturn(link: HTMLAnchorElement, slug: string) {
   }
   const destination = catalogReturn(url.searchParams, slug);
   link.href = destination.href;
-  const particle = ['인프라공방', '선택한 꽃', '교육'].includes(destination.label) ? '으로' : '로';
-  link.textContent = '← ' + destination.label + particle + ' 돌아가기';
+  link.textContent = returnText(destination.label);
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const visit = history.state?.articleVisit as ReadingVisit | undefined;

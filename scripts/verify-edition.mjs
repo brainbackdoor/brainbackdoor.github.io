@@ -70,6 +70,19 @@ assert.ok(tech.includes('data-topics') && tech.includes('href="/tech/infra/"'));
 assert.ok(journal.includes('data-poster="year"'));
 assert.deepEqual([...rows(tech), ...rows(journal)].sort(), [...publicSlugs].sort());
 assert.deepEqual(rows(page('/posts')), publicSlugs);
+assert.match(home, /href="\/posts\/"[^>]*>간단히 보기</);
+assert.match(page('/posts'), /href="\/"[^>]*>날짜 크게 보기</);
+const english = page('/en/posts');
+assert.deepEqual(menu(english), ['home']);
+assert.match(english, /hreflang="ko"[^>]*>한국어</);
+const hasEnglish = rows(english).length > 0;
+const hasTags = page('/tags').includes('class="plain-links"');
+for (const html of [home, about, journal, tech, page('/posts'), ...publicSlugs.map(s => page('/posts/' + s))]) {
+  const footer = html.match(/<footer class="plain-footer"[^>]*>(.*?)<\/footer>/s)?.[1];
+  assert.ok(footer);
+  assert.equal(footer.includes('hreflang="en"'), hasEnglish);
+  assert.equal(footer.includes('href="/tags/"'), hasTags);
+}
 const years = [...journal.matchAll(/id="year-(\d+)"/g)].map((m) => m[1]);
 for (const y of years) assert.ok(journal.includes('href="#year-' + y + '"'));
 

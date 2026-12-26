@@ -6,8 +6,7 @@ import { loadPosts } from '../../lib/collection';
 const posts = await loadPosts('ko');
 ---
 
-<IndexLayout title="전체 글 · 간단히 보기" description="공개된 글의 제목과 날짜를 한 열로 모았습니다." active="archive" heading="전체 글" count={posts.length}>
-  <a slot="heading" class="view-switch" href="/">날짜 크게 보기</a>
+<IndexLayout title="전체 글" description="공개된 글의 제목과 날짜를 한 열로 모았습니다." active="archive" heading="전체 글" count={posts.length}>
   {posts.some(post => post.tags.length > 0) && <p class="plain-note"><a href="/tags/">태그로 찾기</a></p>}
   <PlainCatalog posts={posts} source="archive" />
 </IndexLayout>

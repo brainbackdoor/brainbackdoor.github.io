@@ -467,6 +467,46 @@ try {
           await settle();
           assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
         }
+        if (run('visit')) {
+          const mission = '#post-7b4ef2a7-32e3-4b8e-b243-ec88a5e38708';
+          const activate = (link) => touch ? link.tap() : link.press('Enter');
+          for (const [path, selector, footer] of [
+            ['/tech/', mission, true],
+            ['/tech/?topic=guide', mission, false],
+            ['/curricula/', '.syllabus .links a', false],
+          ]) {
+            await go(path);
+            const guide = selector !== mission;
+            const row = one(selector);
+            const top = (await row.boundingBox()).y;
+            await scroll(guide && width > 760 ? 800 : Math.max(0, top - height * 0.37));
+            const start = await page.evaluate(() => scrollY);
+            const y = (await row.boundingBox()).y;
+            await activate(row);
+            await page.waitForSelector('.article-head');
+            const compact = await one('.post-mobile-toc summary').isVisible();
+            if (compact) await activate(one('.post-mobile-toc summary'));
+            const links = page.locator(compact ? '.post-mobile-toc a' : '.post-toc ol a');
+            await activate(links.nth(guide ? 1 : 2));
+            await page.waitForFunction(() => {
+              const target = document.querySelector('.post-content h2:target');
+              return target && Math.abs(target.getBoundingClientRect().top) < 100;
+            });
+            if (footer) await scroll(1e6);
+            const back = page.locator('[data-reading-return]');
+            await activate(footer ? back.last() : back.first());
+            await page.waitForURL((u) => u.pathname + u.search === path);
+            await settle();
+            const restored = (await row.boundingBox()).y;
+            assert.ok(Math.abs(restored - y) < 3, path + ' after TOC: ' + y + ' → ' + restored);
+            if (!touch) assert.ok(await row.evaluate(e => e === document.activeElement));
+            if (guide && width > 760)
+              assert.ok(Math.abs((await page.evaluate(() => scrollY)) - start) < 3);
+            if (footer) await shot('return-after-toc');
+          }
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          assert.equal(await one('[data-reading-return]').getAttribute('href'), '/posts/');
+        }
         console.log('PASS', step, width);
       } catch (error) {
         errors.push([

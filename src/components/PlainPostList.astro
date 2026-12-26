@@ -11,8 +11,9 @@ interface Props {
   source?: Catalog | 'home' | 'search';
   chronological?: boolean;
   tag?: string;
+  passages?: Readonly<Record<string, string>>;
 }
-const { posts, locale = 'ko', source, tag, chronological = true } = Astro.props;
+const { posts, locale = 'ko', source, tag, passages, chronological = true } = Astro.props;
 const catalog = source && source !== 'home' && source !== 'search';
 const groups = chronological
   ? groupByKey(posts, post => getYear(post.pubDate))
@@ -31,7 +32,7 @@ const groups = chronological
         return <li id={legacyAnchor} data-record={catalog ? post.slug : undefined}
           data-category={catalog ? post.category : undefined} data-year={catalog ? year : undefined}
           data-index={catalog ? [post.title, post.description, categoryLabel(post.category), ...post.tags].join(' ') : undefined}>
-          <a id={'post-' + post.slug} href={href} data-number-date={publicationCode(post.pubDate)} data-number-year={year}>
+          <a id={'post-' + post.slug} href={href} data-number-date={publicationCode(post.pubDate)} data-number-year={year} data-passage={passages?.[post.slug]}>
             <span>{post.title}</span>
             <time datetime={date.dateTime} aria-label={chronological ? formatDate(post.pubDate) : undefined}>{date.text}</time>
           </a>

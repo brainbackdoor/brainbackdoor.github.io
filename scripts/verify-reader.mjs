@@ -147,6 +147,66 @@ try {
             );
           }
         }
+        if (run(2)) {
+          await go('/');
+          const quote = one('#passage'),
+            toggle = one('[aria-controls="passage"]');
+          assert.equal(await quote.count(), 1);
+          assert.equal(await quote.isVisible(), width > 760);
+          await shot('home');
+          if (width > 760) {
+            assert.match(await quote.innerText(), /톰캣/);
+            const same = page.locator('[data-number-year="2023"][data-number-date="1109"]');
+            assert.equal(await same.count(), 7);
+            const samples = new Set();
+            for (const row of await same.all()) {
+              await row.focus();
+              await settle();
+              assert.equal(
+                await quote.getAttribute('cite'),
+                await row.evaluate((e) => new URL(e.href).pathname),
+              );
+              samples.add(await quote.innerText());
+            }
+            assert.equal(samples.size, 7);
+            await same.first().hover();
+            await settle();
+            assert.equal(await quote.innerText(), Array.from(samples)[0]);
+            await shot('same-day');
+            await toggle.click();
+            assert.equal(await quote.isVisible(), false);
+            await same.last().focus();
+            assert.equal(await quote.isVisible(), false);
+            await toggle.click();
+            assert.ok(await quote.isVisible());
+            if (width === 1280) {
+              const missing = await page.evaluate(async () => {
+                const normalize = (s) => s.replace(/\s+/g, ' ').trim();
+                const bad = [];
+                for (const row of document.querySelectorAll('.post-index a[data-passage]')) {
+                  const doc = new DOMParser().parseFromString(
+                    await (await fetch(row.href)).text(),
+                    'text/html',
+                  );
+                  if (
+                    !normalize(doc.querySelector('.post-content')?.textContent || '').includes(
+                      normalize(row.dataset.passage),
+                    )
+                  )
+                    bad.push(row.id);
+                }
+                return bad;
+              });
+              assert.deepEqual(missing, []);
+            }
+            await same.first().evaluate((e) => {
+              delete e.dataset.passage;
+              e.focus();
+            });
+            assert.equal(await quote.isVisible(), false);
+            assert.equal(await toggle.isVisible(), false);
+          }
+        }
         // NEXT
         console.log('PASS', step, width);
       } catch (error) {

@@ -10,6 +10,23 @@ export function installEdition() {
     document.querySelectorAll<HTMLAnchorElement>('.post-index a[data-number-date]'),
   );
   const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const passage = poster.querySelector<HTMLQuoteElement>('#passage');
+  const toggle = poster.querySelector<HTMLButtonElement>('[aria-controls="passage"]');
+  let expanded = true;
+  function showPassage(row: HTMLAnchorElement) {
+    if (!passage || !toggle) return;
+    const text = row.dataset.passage?.trim();
+    passage.textContent = text || '';
+    passage.cite = row.pathname;
+    passage.hidden = !expanded || !text;
+    toggle.hidden = !text;
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.textContent = expanded ? '발췌 숨기기' : '발췌 보이기';
+  }
+  toggle?.addEventListener('click', () => {
+    expanded = !expanded;
+    if (selected) showPassage(selected);
+  });
   let selected: HTMLAnchorElement | undefined;
   let frame = 0;
 
@@ -19,6 +36,7 @@ export function installEdition() {
     selected?.removeAttribute('data-selected');
     selected = row;
     selected.setAttribute('data-selected', '');
+    showPassage(row);
     const code = poster.dataset.poster === 'date' ? row.dataset.numberDate : row.dataset.numberYear;
     if (!code) return;
     for (const link of years) {

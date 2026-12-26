@@ -10,7 +10,6 @@ const posts = await loadPosts('ko');
 const first = posts[0] && publicationCode(posts[0].pubDate);
 ---
 <IndexLayout title="글 목록" description="기술과 일상에 관한 기록" active="home" heading="글 목록" count={posts.length}>
-  <a slot="heading" class="view-switch" href="/posts/">간단히 보기</a>
   {first && <div slot="margin" class="number-poster" data-poster="date">
     <JournalNumber shape="square" code={first} />
     <JournalNumber shape="date" code={first} />

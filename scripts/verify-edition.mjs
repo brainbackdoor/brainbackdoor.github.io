@@ -69,9 +69,12 @@ const journal = page('/journal');
 assert.ok(tech.includes('data-topics') && tech.includes('href="/tech/infra/"'));
 assert.ok(journal.includes('data-poster="year"'));
 assert.deepEqual([...rows(tech), ...rows(journal)].sort(), [...publicSlugs].sort());
-assert.deepEqual(rows(page('/posts')), publicSlugs);
-assert.match(home, /href="\/posts\/"[^>]*>간단히 보기</);
-assert.match(page('/posts'), /href="\/"[^>]*>날짜 크게 보기</);
+const archive = page('/posts');
+assert.deepEqual(rows(archive), publicSlugs);
+for (const html of [home, archive]) {
+  assert.doesNotMatch(html, /간단히 보기|날짜 크게 보기|view-switch/, 'no list presentation switch');
+}
+assert.match(archive, /<title>전체 글<\/title>/);
 const english = page('/en/posts');
 assert.deepEqual(menu(english), ['home']);
 assert.match(english, /hreflang="ko"[^>]*>한국어</);

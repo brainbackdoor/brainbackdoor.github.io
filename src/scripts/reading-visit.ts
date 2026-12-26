@@ -35,7 +35,6 @@ function pathAndQuery(url: URL) {
 function focusedRow(rowId: string) {
   const row = document.getElementById(rowId);
   if (!row) return null;
-  // The selected flower may live in the SVG; use its anchor or accessible button.
   return row.matches('a, button, [tabindex]') ? row : row.querySelector<HTMLElement>('a, button, [tabindex]') ?? row;
 }
 
@@ -106,15 +105,20 @@ export function installReadingVisits() {
 export function installArticleReturn(link: HTMLAnchorElement, slug: string) {
   const url = new URL(location.href);
   const previous = readVisit(departure);
-  if (previous && previous.article === pathAndQuery(new URL(location.href))) {
+  const article = pathAndQuery(url);
+  if (previous?.article === article) {
     history.replaceState({ ...history.state, articleVisit: previous }, '');
   }
+  // A native fragment navigation creates another history entry, but both
+  // return links belong to the same article visit for this document's lifetime.
+  const visit = history.state?.articleVisit as ReadingVisit | undefined;
   const destination = catalogReturn(url.searchParams, slug);
   link.href = destination.href;
   link.textContent = returnText(destination.label);
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const visit = history.state?.articleVisit as ReadingVisit | undefined;
-    if (visit && visit.source === pathAndQuery(new URL(link.href))) recordVisit(arrival, visit);
+    if (visit?.article === article && visit.source === pathAndQuery(new URL(link.href))) {
+      recordVisit(arrival, visit);
+    }
   });
 }

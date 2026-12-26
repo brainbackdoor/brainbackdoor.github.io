@@ -26,11 +26,15 @@
 .post-content th { font-weight: 600; background: var(--color-code-surface); }
 .post-content td, .post-content th { padding: 14px; border-bottom: 1px solid var(--color-border); vertical-align: top; min-width: 110px; }
 .post-content .code-block { background: var(--color-sunken); border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; margin: 26px 0; }
-.post-content .code-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); color: var(--color-ink-muted); font-size: 11px; line-height: 1.5; }
-.post-content .code-copy { min-width: 48px; padding: 5px 10px; font: inherit; color: var(--color-ink); background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 4px; cursor: pointer; }
+.post-content .code-toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); color: var(--color-ink-muted); font-size: 11px; line-height: 1.5; }
+.post-content .code-direction { margin-right: auto; font-size: 17px; color: var(--color-accent); }
+.post-content .code-wrap { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 0 6px; font: inherit; font-size: 12px; color: var(--color-ink); cursor: pointer; }
+.post-content .code-wrap:is([aria-pressed='true'], :hover, :focus-visible) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 4px; }
+.post-content .code-copy { flex-shrink: 0; min-width: 48px; padding: 5px 10px; font: inherit; font-size: 12px; color: var(--color-ink); background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 4px; cursor: pointer; }
 .post-content .code-copy:hover { color: var(--color-accent); border-color: var(--color-accent); }
 .post-content pre, .post-content pre.astro-code { overflow: auto; max-width: 100%; padding: 19px 18px; margin: 26px 0; font-family: var(--font-code); font-size: 12px; line-height: 1.95; background: var(--color-sunken); border-radius: 6px; tab-size: 2; scrollbar-width: thin; white-space: pre; word-break: normal; overflow-wrap: normal; }
 .post-content .code-block pre { margin: 0; border-radius: 0; }
+.post-content .code-block pre.is-wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-content pre code { background: none; padding: 0; color: inherit; font-size: inherit; border-radius: 0; white-space: inherit; }
 .post-content .notion-callout { padding: 16px 20px; border-left: 3px solid var(--color-accent); border-radius: 0 6px 6px 0; background: var(--color-sunken); font-size: inherit; line-height: inherit; }
 .post-content .notion-callout > :last-child { margin-bottom: 0; }

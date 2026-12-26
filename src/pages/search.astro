@@ -8,7 +8,7 @@ const posts = await loadPosts('ko');
 ---
 <IndexLayout title="검색" description="글 본문을 검색합니다." active="search" heading="검색">
   <div slot="margin" class="query-panel">
-    <form action="/search/" method="get" role="search" id="post-search" hidden>
+    <form action="/search/#search-status" method="get" role="search" id="post-search" hidden>
       <label for="query">제목과 본문에서 찾기</label>
       <div class="search-field">
         <input type="search" id="query" name="q" required />
@@ -19,7 +19,9 @@ const posts = await loadPosts('ko');
     <div id="result-count" hidden><EditionCount total={0} /></div>
   </div>
   <noscript><p class="plain-note">본문 검색에는 JavaScript가 필요합니다. <a href="/posts/">전체 글 보기</a></p></noscript>
-  <p id="search-status" class="plain-note" role="status"></p>
+  <div class="search-summary">
+    <h2 id="search-status" class="plain-note" tabindex="-1" aria-live="polite"></h2>
+  </div>
   <div id="search-results" data-search-pending hidden>
     <PlainPostList {posts} source="search" chronological={false} />
   </div>
@@ -36,7 +38,8 @@ const posts = await loadPosts('ko');
   button { cursor: pointer; font: inherit; color: var(--accent); font-weight: 650; }
   button:hover,#clear-search:hover { text-decoration: underline; text-underline-offset: .25em; }
   #clear-search { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); }
-  #search-status { margin: 0; padding: 20px 0; border-top: 2px solid var(--ink); }
+  .search-summary { padding: 20px 0; border-top: 2px solid var(--ink); }
+  #search-status { width: fit-content; overflow-wrap: anywhere; font-weight: 530; margin: 0; }
   #search-results :global(.post-index a) { row-gap: 7px; }
   #search-results :global(small) {
     grid-column: 1 / -1;
@@ -58,32 +61,77 @@ const posts = await loadPosts('ko');
     #post-search { margin-bottom: 12px; }
     #result-count { width: 45%; }
     #result-count :global(.edition-total) { margin: 0 0 20px; }
-    #search-status { padding: 14px 0; }
-    :global(body:has(#result-count[hidden])) #search-status { border-top: none; padding-top: 6px; }
+    .search-summary { padding: 14px 0; }
+    :global(body:has(#result-count[hidden])) .search-summary { border-top: none; padding-top: 6px; }
   }
 </style>
 
 <script>
-  import { searchExcerpt, type SearchHit } from '../lib/search-excerpt';
+  import { searchExcerpts, type SearchHit } from '../lib/search-excerpt';
   import { displayCount } from '../scripts/edition';
 
   const field = document.querySelector<HTMLInputElement>('#query')!;
   const status = document.getElementById('search-status')!;
   const results = document.getElementById('search-results')!;
   const count = document.getElementById('result-count')!;
-  const params = new URLSearchParams(location.search);
-  field.value = params.get('q') ?? '';
+  const clear = document.querySelector<HTMLAnchorElement>('#clear-search')!;
+  const alternative = document.getElementById('search-alternative')!;
+  const list = results.querySelector('ul');
+  const original = [...results.querySelectorAll<HTMLLIElement>('li')];
+  const query = new URLSearchParams(location.search).get('q') ?? '';
+  // Native GET submission requests focus once. Direct links and article returns keep theirs.
+  const submitted = location.hash === '#search-status';
+  if (submitted) history.replaceState(history.state, '', location.pathname + location.search);
+  field.value = query;
   document.getElementById('post-search')!.hidden = false;
 
-  async function search(query: string) {
+  function ready() {
+    alternative.hidden = !results.hidden;
+    if (!results.hasAttribute('data-search-pending')) return;
+    delete results.dataset.searchPending;
+    document.dispatchEvent(new Event('search-ready'));
+  }
+
+  // A new submission loads a fresh document. Clearing is local so typing can continue.
+  let cleared = false;
+  function reset() {
+    cleared = true;
+    field.value = '';
+    if (location.search) history.replaceState(history.state, '', clear.href);
+    list?.replaceChildren(...original);
+    results.hidden = false;
+    count.hidden = clear.hidden = true;
+    status.textContent = '전체 글';
+    ready();
+  }
+  clear.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    reset();
+    field.focus();
+  });
+  field.addEventListener('input', (event) => {
+    if (event instanceof InputEvent && event.isComposing) return;
+    if (!field.value && !clear.hidden) reset();
+  });
+  field.addEventListener('compositionend', () => {
+    if (!field.value && !clear.hidden) reset();
+  });
+  field.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.isComposing && !clear.hidden) {
+      event.preventDefault();
+      reset();
+    }
+  });
+
+  async function search() {
+    if (!query.trim()) {
+      reset();
+      return;
+    }
     try {
-      if (!query.trim()) {
-        status.textContent = '전체 글';
-        results.hidden = false;
-        return;
-      }
-      document.getElementById('clear-search')!.hidden = false;
-      status.textContent = '검색 중…';
+      clear.hidden = false;
+      status.textContent = query.trim() + ' 검색 중…';
       const index = '/pagefind/pagefind.js';
       const pagefind = await import(/* @vite-ignore */ index);
       const response = await pagefind.search(query.trim());
@@ -91,20 +139,30 @@ const posts = await loadPosts('ko');
         response.results.map((result: { data(): Promise<SearchHit> }) => result.data())
       );
 
+      if (cleared) return;
+
       // The local list owns visibility and dates. Pagefind supplies rank and match locations.
-      const rows = new Map([...results.querySelectorAll<HTMLAnchorElement>('li a[href]')].map(link => {
-        link.search = new URLSearchParams({from: 'search', q: query}).toString();
-        return [link.pathname.replace(/\/$/, ''), link.closest('li')!] as const;
+      const rows = new Map(original.map(row => {
+        const link = row.querySelector('a')!;
+        return [link.pathname.replace(/\/$/, ''), row] as const;
       }));
-      const matches = new Set<HTMLLIElement>();
+      const matches = new Map<string, HTMLLIElement>();
+      const hits: SearchHit[] = [];
       for (const result of ranked) {
         const path = new URL(result.url, location.href).pathname.replace(/\/$/, '');
-        const row = rows.get(path);
-        if (!row || matches.has(row)) continue;
-        matches.add(row);
+        const source = rows.get(path);
+        if (!source || matches.has(path)) continue;
+        const row = source.cloneNode(true) as HTMLLIElement;
+        matches.set(path, row);
         const link = row.querySelector('a')!;
+        link.search = new URLSearchParams({from: 'search', q: query}).toString();
         const title = result.meta?.title || link.querySelector('span')?.textContent || '';
-        const words = searchExcerpt(result.content, title, result.locations, query);
+        hits.push({ ...result, meta: { title } });
+      }
+
+      const excerpts = searchExcerpts(hits, query);
+      const matchedRows = [...matches.values()];
+      for (const [i, words] of excerpts.entries()) {
         if (!words.length) continue;
         const excerpt = document.createElement('small');
         words.forEach(({ text, match }) => {
@@ -114,20 +172,23 @@ const posts = await loadPosts('ko');
             excerpt.append(mark);
           } else excerpt.append(text);
         });
-        link.append(excerpt);
+        matchedRows[i].querySelector('a')!.append(excerpt);
       }
-      results.querySelector('ul')?.replaceChildren(...matches);
+      list?.replaceChildren(...matchedRows);
       results.hidden = matches.size === 0;
       displayCount(count, matches.size);
       count.hidden = false;
-      status.textContent = matches.size ? `검색 결과 ${matches.size}편` : '일치하는 글이 없습니다.';
+      status.textContent = matches.size
+        ? `${query.trim()} 검색 결과 ${matches.size}편`
+        : `‘${query.trim()}’와 일치하는 글이 없습니다.`;
     } catch {
-      status.textContent = '검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      if (!cleared) status.textContent = '검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
     } finally {
-      document.getElementById('search-alternative')!.hidden = !results.hidden;
-      delete results.dataset.searchPending;
-      document.dispatchEvent(new Event('search-ready'));
+      if (!cleared && submitted && document.activeElement === document.body) {
+        status.focus({ preventScroll: true });
+      }
+      ready();
     }
   }
-  void search(field.value);
+  void search();
 </script>

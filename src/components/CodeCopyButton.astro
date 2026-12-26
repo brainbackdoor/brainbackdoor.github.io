@@ -23,8 +23,33 @@ const { lang = 'ko' } = Astro.props;
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', en ? `${label.textContent} code block` : `${label.textContent} 코드 블록`);
     pre.replaceWith(wrapper);
-    toolbar.append(label, button);
+    const direction = document.createElement('span');
+    direction.className = 'code-direction';
+    direction.setAttribute('aria-hidden', 'true');
+    const wrap = document.createElement('button');
+    wrap.className = 'code-wrap';
+    wrap.type = 'button';
+    wrap.textContent = en ? 'Wrap lines' : '줄바꿈';
+    wrap.setAttribute('aria-pressed', 'false');
+    toolbar.append(label, direction, wrap, button);
     wrapper.append(toolbar, pre);
+
+    function showRange() {
+      const wrapped = pre.classList.contains('is-wrapped');
+      const limit = pre.scrollWidth - pre.clientWidth;
+      wrap.hidden = !wrapped && limit <= 0;
+      const arrow = wrapped || limit <= 0 ? ''
+        : pre.scrollLeft < 0.5 ? '→' : pre.scrollLeft >= limit - 0.5 ? '←' : '↔';
+      if (direction.textContent !== arrow) direction.textContent = arrow;
+    }
+    wrap.addEventListener('click', () => {
+      const wrapped = pre.classList.toggle('is-wrapped');
+      wrap.setAttribute('aria-pressed', String(wrapped));
+      showRange();
+    });
+    pre.addEventListener('scroll', showRange, { passive: true });
+    new ResizeObserver(showRange).observe(pre);
+    document.fonts.ready.then(showRange);
 
     let reset: ReturnType<typeof setTimeout>;
     button.addEventListener('click', async () => {

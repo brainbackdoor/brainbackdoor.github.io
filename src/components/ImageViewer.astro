@@ -1,0 +1,103 @@
+---
+interface Props { lang: string }
+const { lang } = Astro.props;
+const en = lang === 'en';
+const label = en ? 'Original size' : '원본 크기';
+---
+
+<dialog id="image-viewer" aria-label={label} data-pagefind-ignore
+  data-action={en ? 'View original size' : '원본 크기로 보기'}>
+  <form method="dialog">
+    <span>{label}</span>
+    <button>{en ? 'Close' : '닫기'} <span aria-hidden="true">×</span></button>
+  </form>
+  <div role="region" aria-label={en ? 'Scrollable image' : '확대 자료'} tabindex="0"></div>
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('#image-viewer');
+  if (viewer?.showModal) {
+    const area = viewer.querySelector<HTMLElement>('[role="region"]')!;
+    let opener: HTMLButtonElement | undefined;
+    viewer.addEventListener('close', () => {
+      // A queued close can arrive after another image has opened.
+      if (viewer.open) return;
+      area.replaceChildren();
+      opener?.focus({ preventScroll: true });
+    });
+    for (const image of document.querySelectorAll<HTMLImageElement>('.post-content img[data-zoom]')) {
+      if (image.closest('a, button, details, .animated-figure')) continue;
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'image-zoom';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      const label = document.createElement('span');
+      label.textContent = viewer.dataset.action!;
+      image.replaceWith(trigger);
+      trigger.append(image, label);
+      trigger.addEventListener('click', event => {
+        opener = trigger;
+        const point = event.detail > 0 && event.target === image;
+        const rect = image.getBoundingClientRect();
+        const x = point ? (event.clientX - rect.left) / rect.width : 0.5;
+        const y = point ? (event.clientY - rect.top) / rect.height : 0.5;
+        const original = new Image();
+        original.alt = image.alt;
+        original.addEventListener('load', () => {
+          if (!original.isConnected) return;
+          area.scrollTo(
+            original.naturalWidth * x - area.clientWidth / 2,
+            original.naturalHeight * y - area.clientHeight / 2,
+          );
+        }, { once: true });
+        original.src = image.currentSrc || image.src;
+        area.replaceChildren(original);
+        viewer.showModal();
+      });
+    }
+  }
+</script>
+
+<style>
+  :global(.post-content .image-zoom) {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+    color: var(--color-ink-muted);
+    font: 520 13px/1.5 var(--font-sans);
+    text-align: right;
+  }
+  :global(.post-content .image-zoom span) {
+    display: inline-block;
+    padding: 9px 0 3px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  :global(.post-content .image-zoom:is(:hover, :focus-visible)) { color: var(--accent); }
+  :global(html:has(#image-viewer[open])) { overflow: hidden; }
+  dialog {
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgb(22 22 25 / 72%); }
+  form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--rule);
+  }
+  form button { min-height: 44px; padding: 0 5px; color: var(--accent); }
+  [role='region'] { overflow: auto; overscroll-behavior: contain; }
+  [role='region']:focus-visible { outline-offset: -3px; }
+  [role='region'] :global(img) { display: block; max-width: none; }
+</style>

@@ -559,13 +559,11 @@
     margin-bottom: 6px;
   }
   [data-edition='journal'] :is(.post-index a, .post-year) {
-    scroll-margin-top: 126px;
+    scroll-margin-top: var(--year-start, 175px);
   }
-}
-
-/* The expanded year controls still need their full clearance without motion. */
-@media (max-width:760px) and (prefers-reduced-motion:reduce) {
-  [data-edition='journal'] :is(.post-index a, .post-year) { scroll-margin-top: 175px; }
+  [data-edition='journal'] .post-year:nth-last-child(1 of .post-year:not([hidden])) {
+    min-height: calc(100dvh - var(--year-start, 175px) - var(--year-tail, 120px));
+  }
 }
 
 /* No page-wide crossfade. Only the date moves across the navigation. */

@@ -91,25 +91,152 @@ try {
         if (run('materials')) {
           await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
           const surface = (selector) => one(selector).evaluate(e => getComputedStyle(e).backgroundColor);
-          assert.equal(await surface('.post-content th'), await surface('.code-toolbar'));
+          const tableColor = await surface('.post-content th');
+          assert.equal(await page.locator('.post-content pre').count(), 0, 'speech is prose');
+          const speech = page.locator('.post-content blockquote');
+          assert.deepEqual(await speech.allTextContents(), Array(2).fill(
+            '나는 3점이야. 아침에 지하철에 사람들이 너무 많아서 콩나물이 되어버린것 같아',
+          ));
+          assert.ok(await speech.evaluateAll(nodes => nodes.every(e =>
+            e.scrollWidth <= e.clientWidth && e.previousElementSibling.previousElementSibling.textContent === '씨유')));
+          await speech.first().evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await shot('dialogue');
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          assert.equal(await surface('.code-toolbar'), tableColor);
           assert.equal(await surface('.code-block pre'), 'rgb(247, 244, 236)');
           assert.equal(await surface('.code-block'), await surface('.code-block pre'));
           assert.equal(await surface('.code-copy'), await surface('body'));
           assert.equal(await one('.code-copy').evaluate(e => getComputedStyle(e).borderColor),
             await one('.code-block').evaluate(e => getComputedStyle(e).borderColor));
+          const blocks = page.locator('.code-block');
+          const controlsMatch = () => blocks.evaluateAll(nodes => nodes.every(block => {
+            const pre = block.querySelector('pre');
+            return block.querySelector('.code-wrap').hidden === (pre.scrollWidth <= pre.clientWidth);
+          }));
+          const index = await blocks.evaluateAll(nodes => nodes.findIndex(block => {
+            const e = block.querySelector('pre');
+            return e.clientWidth && e.scrollWidth > e.clientWidth + 2;
+          }));
+          assert.ok(index >= 0);
+          const block = blocks.nth(index);
+          const directions = () => block.locator('.code-direction').textContent();
+          const toggle = block.locator('.code-wrap');
+          const copy = block.locator('.code-copy');
+          const pre = block.locator('pre');
+          const text = await pre.textContent();
+          assert.equal(await page.locator('.code-wrap').count(), await blocks.count());
+          assert.ok(await controlsMatch());
+          await pre.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await shot('code-scroll');
+          assert.equal(await directions(), '→');
+          await pre.evaluate(e => { e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2; });
+          await settle();
+          assert.equal(await directions(), '↔');
+          await pre.evaluate(e => { e.scrollLeft = e.scrollWidth; });
+          await settle();
+          assert.equal(await directions(), '←');
+          assert.equal(await page.evaluate(() => window.scrollX), 0);
+          if (touch) await toggle.tap();
+          else await toggle.press('Enter');
+          await settle();
+          assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+          assert.equal(await directions(), '');
+          assert.ok(await pre.evaluate(e => e.clientWidth === e.scrollWidth));
+          assert.equal(await pre.textContent(), text);
+          await shot('code-wrap');
           // Keep real clipboard contents intact while checking both outcomes.
           await page.evaluate(() => {
             Object.defineProperty(navigator, 'clipboard', { value: {
               writeText: async text => { window.copied = text; },
             } });
           });
-          await one('.code-copy').click();
-          assert.equal(await page.evaluate(() => window.copied), await one('pre code').textContent());
+          await copy.click();
+          assert.equal(await page.evaluate(() => window.copied), text);
           await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error(); }; });
-          await one('.code-copy').click();
-          assert.equal(await page.evaluate(() => getSelection().toString()), await one('pre code').textContent());
-          assert.equal(await one('.code-copy').innerText(), '선택됨');
+          await copy.click();
+          assert.equal(await page.evaluate(() => getSelection().toString()), text);
+          assert.equal(await copy.innerText(), '선택됨');
+          await toggle.click();
+          await settle();
+          assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+          assert.equal(await directions(), '→');
           await shot('materials');
+          await page.setViewportSize({ width: width > 600 ? 390 : 1280, height });
+          await settle();
+          assert.ok(await controlsMatch());
+          await page.setViewportSize({ width, height });
+        }
+        if (run('zoom')) {
+          page.setDefaultTimeout(15000);
+          for (const [slug, id] of [
+            ['b065c018-114e-4897-9a53-98115cd9b382', 'fa757519-282a-4adf-b013-2620ebb11c20'],
+            ['6c414539-eeb5-402c-a18e-3eb02209e487', '0999e034-1688-44fe-8155-616b2e1ec3e7'],
+          ]) {
+            await go('/posts/' + slug + '/');
+            const trigger = page.locator('[id="' + id + '"] button');
+            assert.equal(await trigger.count(), 1, 'technical image needs an original-size control');
+            assert.equal(await page.locator('.post-content details .image-zoom').count(), 0);
+            const image = trigger.locator('img');
+            await trigger.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await image.evaluate(e => e.decode());
+            await settle();
+            const y = await page.evaluate(() => scrollY);
+            const name = slug.startsWith('b065') ? 'settings' : 'docker';
+            await shot(name);
+            if (touch) {
+              const box = await image.boundingBox();
+              await image.tap({ position: { x: box.width * 0.65, y: box.height / 2 } });
+            } else await trigger.press('Enter');
+            const viewer = page.getByRole('dialog');
+            const original = viewer.locator('img');
+            await original.evaluate(e => e.decode());
+            assert.equal(await original.evaluate(e => e.currentSrc), await image.evaluate(e => e.currentSrc));
+            assert.ok(await original.getAttribute('alt'));
+            assert.ok(await original.evaluate(e =>
+              e.clientWidth === e.naturalWidth && e.clientHeight === e.naturalHeight));
+            assert.ok(await viewer.evaluate(e => e.matches(':modal')));
+            const area = viewer.locator('[tabindex="0"]');
+            await settle();
+            assert.ok(await area.evaluate((e, ratio) => {
+              const max = e.scrollWidth - e.clientWidth;
+              const target = Math.min(max, e.scrollWidth * ratio - e.clientWidth / 2);
+              return Math.abs(e.scrollLeft - target) < 12;
+            }, touch ? 0.65 : 0.5), 'center the selected detail');
+            await shot(name + '-original');
+            assert.ok(await area.evaluate(e => {
+              e.scrollLeft = e.scrollWidth;
+              return e.scrollLeft > 0;
+            }));
+
+            if (touch) await viewer.getByRole('button', { name: '닫기' }).tap();
+            else await page.keyboard.press('Escape');
+            await settle();
+            assert.equal(await viewer.count(), 0);
+            assert.equal(await page.evaluate(() => scrollY), y);
+            assert.ok(await trigger.evaluate(e => e === document.activeElement));
+            await trigger.click();
+            await viewer.getByRole('button', { name: '닫기' }).click();
+            assert.equal(await page.evaluate(() => scrollY), y);
+            await settle();
+            const reopened = await trigger.evaluate(async button => {
+              const dialog = document.querySelector('#image-viewer');
+              button.click();
+              const closed = new Promise(resolve =>
+                dialog.addEventListener('close', resolve, { once: true }));
+              dialog.close();
+              button.click();
+              await closed;
+              const stillVisible = dialog.open && !!dialog.querySelector('img');
+              dialog.close();
+              return stillVisible;
+            });
+            assert.ok(reopened, 'closing a previous preview should not clear the new image');
+          }
+          for (const route of ['2024-retrospect', 'tcp-error-recovery']) {
+            await go('/posts/' + route + '/');
+            assert.equal(await page.locator('.image-zoom').count(), 0, route);
+          }
+          page.setDefaultTimeout(4500);
         }
         if (run(1)) {
           await go('/');
@@ -182,6 +309,95 @@ try {
               }),
             );
           }
+        }
+        if (run('journal-end')) {
+          for (const mode of ['reduce', 'no-preference']) {
+            await page.emulateMedia({ reducedMotion: mode });
+            await go('/journal/');
+            const lastYear = page.locator('[data-years] a:visible').last();
+            const href = await lastYear.getAttribute('href');
+            const last = page.locator(href + ' .post-index a').last();
+            if (touch) await lastYear.tap();
+            else await lastYear.click();
+            await settle();
+            for (const state of ['anchor', 'end']) {
+              if (state === 'end') await scroll(1e6);
+              assert.equal(await one('[data-years] [aria-current]').getAttribute('href'), href);
+              const visible = await last.evaluate((link) => {
+                const menu = document.querySelector('.index-margin').getBoundingClientRect();
+                const box = link.getBoundingClientRect();
+                // Hit-test the unadjusted viewport. Locator clicks can scroll a clipped row into view.
+                return (menu.right <= box.left || menu.bottom <= box.top) &&
+                  box.bottom <= innerHeight && [box.left + 12, box.right - 12].every((x) =>
+                    [box.top + 2, (box.top + box.bottom) / 2, box.bottom - 2].every((y) =>
+                      document.elementFromPoint(x, y)?.closest('a') === link));
+              });
+              assert.ok(visible, mode + ' ' + state + ' last article is obscured');
+            }
+            await shot('journal-end-' + mode);
+            if (touch) {
+              const box = await last.boundingBox();
+              const url = await last.evaluate((e) => e.href);
+              await page.touchscreen.tap(box.x + 20, box.y + 5);
+              await page.waitForURL(url);
+              await one('[data-reading-return]').click();
+              await page.waitForSelector('[data-years]');
+              await settle();
+              assert.ok(Math.abs((await last.boundingBox()).y - box.y) < 2);
+            }
+          }
+          await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        }
+        if (run('home-end')) {
+          for (const mode of ['no-preference', 'reduce']) {
+            await page.emulateMedia({ reducedMotion: mode });
+            await go('/');
+            const { down, up, expected } = await page.evaluate(async () => {
+              const rows = [...document.querySelectorAll('.post-index a')];
+              const max = document.documentElement.scrollHeight - innerHeight;
+              const start = Math.max(0, max - innerHeight);
+              const walk = async (from, to) => {
+                const seen = [];
+                const steps = Math.max(1, Math.ceil(Math.abs(to - from) / 20));
+                for (let i = 0; i <= steps; i++) {
+                  scrollTo({ top: from + (to - from) * i / steps, behavior: 'instant' });
+                  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                  const row = document.querySelector('[data-selected]');
+                  const code = [...document.querySelectorAll('svg[data-number]')]
+                    .find((el) => el.getClientRects().length);
+                  const date = [...code.querySelectorAll('[data-digit]')]
+                    .map((digit) => digit.dataset.digit).join('');
+                  if (date !== row.dataset.numberDate) throw Error('date does not match row');
+                  const index = rows.indexOf(row);
+                  if (index !== seen.at(-1)) seen.push(index);
+                }
+                return seen;
+              };
+              return {
+                down: await walk(start, max),
+                up: await walk(max, start),
+                expected: rows.map((_, i) => i),
+              };
+            });
+            // The six rows just before the last article must all be reached in both directions.
+            assert.deepEqual(down.slice(-7), expected.slice(-7), mode + ' scroll down');
+            assert.deepEqual(up.slice(0, 7), expected.slice(-7).reverse(), mode + ' scroll up');
+            assert.deepEqual(down, expected.slice(down[0]));
+            assert.deepEqual(up, expected.slice(up.at(-1)).reverse());
+            await scroll(1e6);
+            await shot('home-end-' + mode);
+            const links = page.locator('.post-index a');
+            const previous = links.nth(-2);
+            if (width > 760) {
+              await previous.hover();
+              assert.equal(await selected(), await previous.getAttribute('id'));
+            }
+            await links.last().focus();
+            await page.keyboard.press('Shift+Tab');
+            await settle();
+            assert.equal(await selected(), await previous.getAttribute('id'));
+          }
+          await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
         }
         if (run(2)) {
           await go('/');
@@ -301,6 +517,21 @@ try {
             ['/curricula/', 'curricula'],
             ['/tech/infra/', 'infra'],
           ]) {
+            await go(path);
+            const title = one('.syllabus h1');
+            assert.equal(await title.innerText(), '인프라공방');
+            assert.equal(await title.locator('a, button, [tabindex]').count(), 0, 'duplicate course link');
+            assert.equal(await title.evaluate(e => getComputedStyle(e).color), 'rgb(35, 59, 187)');
+            for (const id of ['resources', 'mission']) {
+              const link = one('.syllabus nav a[href="#' + id + '"]');
+              if (touch) await link.tap();
+              else await link.press('Enter');
+              await page.waitForFunction(id => {
+                const heading = document.getElementById(id).getBoundingClientRect();
+                return location.hash === '#' + id && heading.top >= 0 && heading.top < innerHeight
+                  && document.querySelector('.syllabus nav [aria-current]')?.hash === '#' + id;
+              }, id);
+            }
             await go(path);
             const guides = page.locator('.syllabus a[id^=post-]');
             assert.deepEqual(await guides.allTextContents(), ['학습 목표', '미션 진행방법']);
@@ -466,6 +697,114 @@ try {
           await page.waitForSelector('.article-head');
           await settle();
           assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+        }
+        if (run('visit')) {
+          const mission = '#post-7b4ef2a7-32e3-4b8e-b243-ec88a5e38708';
+          const activate = (link) => touch ? link.tap() : link.press('Enter');
+          for (const [path, selector, footer] of [
+            ['/tech/', mission, true],
+            ['/tech/?topic=guide', mission, false],
+            ['/curricula/', '.syllabus .links a', false],
+          ]) {
+            await go(path);
+            const guide = selector !== mission;
+            const row = one(selector);
+            const top = (await row.boundingBox()).y;
+            await scroll(guide && width > 760 ? 800 : Math.max(0, top - height * 0.37));
+            const start = await page.evaluate(() => scrollY);
+            const y = (await row.boundingBox()).y;
+            await activate(row);
+            await page.waitForSelector('.article-head');
+            const compact = await one('.post-mobile-toc summary').isVisible();
+            if (compact) await activate(one('.post-mobile-toc summary'));
+            const links = page.locator(compact ? '.post-mobile-toc a' : '.post-toc ol a');
+            await activate(links.nth(guide ? 1 : 2));
+            await page.waitForFunction(() => {
+              const target = document.querySelector('.post-content h2:target');
+              return target && Math.abs(target.getBoundingClientRect().top) < 100;
+            });
+            if (footer) await scroll(1e6);
+            const back = page.locator('[data-reading-return]');
+            await activate(footer ? back.last() : back.first());
+            await page.waitForURL((u) => u.pathname + u.search === path);
+            await settle();
+            const restored = (await row.boundingBox()).y;
+            assert.ok(Math.abs(restored - y) < 3, path + ' after TOC: ' + y + ' → ' + restored);
+            if (!touch) assert.ok(await row.evaluate(e => e === document.activeElement));
+            if (guide && width > 760)
+              assert.ok(Math.abs((await page.evaluate(() => scrollY)) - start) < 3);
+            if (footer) await shot('return-after-toc');
+          }
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          assert.equal(await one('[data-reading-return]').getAttribute('href'), '/posts/');
+        }
+        if (run('keyboard')) {
+          await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement.hash), '#main-content');
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement.innerText.trim()), '목차로 이동');
+          await shot('skip-to-contents');
+          await page.keyboard.press('Enter');
+          if (width <= 1050) {
+            assert.ok(await one('.post-mobile-toc summary').evaluate(e => e === document.activeElement));
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Tab');
+          }
+          const toc = one(width <= 1050 ? '.post-mobile-toc a' : '.post-toc ol a');
+          assert.ok(await toc.evaluate(e => e === document.activeElement), 'first section focused');
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(() => {
+            const target = document.querySelector('.post-content h2:target');
+            return target && Math.abs(target.getBoundingClientRect().top) < 90;
+          });
+          await settle();
+          const pre = one('.post-content pre');
+          await one('.code-copy').focus();
+          await page.keyboard.press('Tab');
+          await settle();
+          assert.ok(await pre.evaluate(e => {
+            const style = getComputedStyle(e);
+            return e.matches(':focus-visible') && parseFloat(style.outlineWidth) >= 2
+              && parseFloat(style.outlineOffset) <= -parseFloat(style.outlineWidth);
+          }), 'code focus outline must be within the scrollport');
+          await shot('code-focus');
+          await go('/posts/95248237-c6a4-4489-a51e-6c548c0c103c/');
+          assert.equal(await page.locator('.plain-skip').count(), 1, 'no empty TOC shortcut');
+        }
+        if (run('profile')) {
+          await go('/about/');
+          const mail = one('.profile-mail');
+          assert.match(await mail.innerText(), /강의·협업 문의/);
+          assert.equal(await mail.getAttribute('href'), await one('.contact-mail').getAttribute('href'));
+          assert.equal(await page.locator('[data-toc]').count(), 7);
+          await shot('profile-first');
+          for (const [id, text] of [
+            ['culture', '개발 문화'], ['projects', '사업·프로젝트'], ['activity', '강의·대외활동'],
+          ]) {
+            const link = one('#intro a[href="#' + id + '"]');
+            assert.ok((await link.innerText()).includes(text));
+            assert.ok(await link.evaluate(e => {
+              const r = e.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight && r.height > 0 && e.getClientRects().length === 1;
+            }), 'one visible link in the first viewport: ' + text);
+            if (touch) await link.tap();
+            else await link.press('Enter');
+            await page.waitForFunction(id => {
+              const current = document.querySelector('[data-toc][aria-current]');
+              const y = document.getElementById(id).getBoundingClientRect().top;
+              return location.hash === '#' + id && current?.hash === location.hash && y >= 0 && y < 65;
+            }, id);
+            if (id === 'activity') await shot('profile-activity');
+            await go('/about/');
+          }
+          if (width <= 760) {
+            const summary = one('.profile-toc summary');
+            if (touch) await summary.tap();
+            else await summary.press('Enter');
+            await shot('profile-expanded');
+            assert.ok(await one('.profile-toc').evaluate(e => e.open));
+          }
         }
         console.log('PASS', step, width);
       } catch (error) {

@@ -3,16 +3,22 @@ import type { MarkdownHeading } from 'astro';
 interface Props {
   headings: MarkdownHeading[];
   lang?: string;
-  variant?: 'mobile' | 'desktop';
+  variant?: 'mobile' | 'desktop' | 'shortcut';
 }
 const { headings, lang = 'ko', variant = 'desktop' } = Astro.props;
 const items = headings.filter((heading) => heading.depth === 2);
+const shortcut = lang === 'en' ? 'Jump to contents' : '목차로 이동';
 const title = lang === 'en' ? 'On this page' : '이 글의 내용';
 ---
 
-{items.length > 0 && (variant === 'mobile' ? (
+{items.length > 0 && (variant === 'shortcut' ? (
+  <>
+    <a class="plain-skip toc-skip-wide" href="#toc-first">{shortcut}</a>
+    <a class="plain-skip toc-skip-compact" href="#toc-summary">{shortcut}</a>
+  </>
+) : variant === 'mobile' ? (
   <details class="post-mobile-toc" data-pagefind-ignore>
-    <summary>{title}</summary>
+    <summary id="toc-summary">{title}</summary>
     <nav aria-label={title}>
       <ol>{items.map((heading) => <li><a href={`#${heading.slug}`} data-post-toc={heading.slug}>{heading.text}</a></li>)}</ol>
     </nav>
@@ -21,7 +27,9 @@ const title = lang === 'en' ? 'On this page' : '이 글의 내용';
   <aside class="post-toc" data-pagefind-ignore>
     <nav aria-label={title}>
       <p>{title}</p>
-      <ol>{items.map((heading) => <li><a href={`#${heading.slug}`} data-post-toc={heading.slug}>{heading.text}</a></li>)}</ol>
+      <ol>{items.map((heading, i) => (
+        <li><a id={i === 0 ? 'toc-first' : undefined} href={`#${heading.slug}`} data-post-toc={heading.slug}>{heading.text}</a></li>
+      ))}</ol>
       <a class="to-top" href="#post-top">{lang === 'en' ? 'Back to top ↑' : '처음으로 ↑'}</a>
     </nav>
   </aside>
@@ -44,6 +52,18 @@ const title = lang === 'en' ? 'On this page' : '이 글의 내용';
 </style>
 
 <script>
+  // Focus the menu immediately. A pending smooth jump to the menu can
+  // interrupt the reader's next jump to a section on consecutive Enter presses.
+  for (const skip of document.querySelectorAll<HTMLAnchorElement>('.toc-skip-wide, .toc-skip-compact')) {
+    skip.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const target = document.getElementById(skip.hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+    });
+  }
   const headings = [...document.querySelectorAll<HTMLElement>('.post-content h2[id]')];
   const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-post-toc]')];
   const updatePostToc = () => {

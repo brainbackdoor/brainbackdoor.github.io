@@ -27,7 +27,7 @@ export const profile = {
   name: '이동규',
   role: '소프트웨어 엔지니어',
   intro:
-    '좋은 울림을 주는 엔지니어를 지향하고 있어요. 좋은 개발문화를 위한 **Agile, DevOps** 등의 실천 전략에 관심이 많으며, **Web Architecture를 이루는 구성 요소**들에 흥미를 가지고 있습니다. 제가 지향하는 좋은 개발문화에 대한 자세한 이야기는 [여기서](#culture) 확인할 수 있어요.',
+    '좋은 울림을 주는 엔지니어를 지향하고 있어요. [좋은 개발 문화](#culture)를 위한 **Agile, DevOps** 등의 실천 전략에 관심이 많으며, **Web Architecture를 이루는 구성 요소**들에 흥미를 가지고 있습니다.',
 };
 
 export const contact = 'brainbackdoor@gmail.com';

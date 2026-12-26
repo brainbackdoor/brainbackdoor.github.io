@@ -69,6 +69,26 @@ export function installEdition() {
 
   const margin = poster.closest<HTMLElement>('.index-margin');
   const mobile = matchMedia('(max-width: 760px) and (min-height: 656px)');
+  const digits = poster.querySelector<HTMLElement>('.number-poster') ?? poster;
+  const shrink = 0.45;
+  const column = margin?.parentElement?.querySelector<HTMLElement>('.index-column');
+  if (years.length && margin && column) {
+    const tail = column.querySelectorAll<HTMLElement>('[data-filter-pages], .plain-footer');
+    // Size the last year for the settled menu, independent of the current scroll position.
+    const alignYear = () => {
+      const compact = media.matches ? 0 : shrink * digits.offsetHeight;
+      const menu = mobile.matches ? Math.ceil(margin.offsetHeight - compact) : 0;
+      const after = Array.from(tail).reduce((height, el) => height + el.offsetHeight, 0);
+      column.style.setProperty('--year-start', menu + 12 + 'px');
+      column.style.setProperty('--year-tail', after + 'px');
+    };
+    const observer = new ResizeObserver(alignYear);
+    observer.observe(margin);
+    for (const element of tail) observer.observe(element);
+    media.addEventListener('change', alignYear);
+    mobile.addEventListener('change', alignYear);
+    alignYear();
+  }
   // Pin the lower edge of the digits. Their document box and the year links
   // keep the same height, so scroll anchoring never feeds back into the scale.
   function updateCover(top: number) {
@@ -78,14 +98,25 @@ export function installEdition() {
       margin.style.removeProperty('--poster-scale');
       return 0;
     }
-    const height =
-      poster.querySelector<HTMLElement>('.number-poster')?.offsetHeight ?? poster.offsetHeight;
+    const height = digits.offsetHeight;
     const progress = media.matches ? 0 : Math.min(1, Math.max(0, (top - 62) / 146));
-    const reduction = 0.45 * progress * progress * (3 - 2 * progress);
+    const reduction = shrink * progress * progress * (3 - 2 * progress);
     const offset = height * reduction;
     margin.style.setProperty('--poster-offset', -offset + 'px');
     margin.style.setProperty('--poster-scale', String(1 - reduction));
     return margin.offsetHeight - offset;
+  }
+
+  function dateLine(firstCenter: number, top: number, covered: number, maxTop: number) {
+    const line = Math.max(covered + 25, Math.min(firstCenter + top, innerHeight * 0.3));
+    const range = Math.min(innerHeight, maxTop);
+    const remaining = Math.max(0, maxTop - top);
+    if (remaining >= range) return line;
+    // Only the last viewport needs a moving line. End on the last row's actual
+    // centre, so wrapped titles, year gaps and the footer need no special cases.
+    const last = rows[rows.length - 1].getBoundingClientRect();
+    const finalCenter = last.top + last.height / 2 - remaining;
+    return line + (finalCenter - line) * (1 - remaining / range);
   }
 
   let manualTop: number | undefined;
@@ -96,7 +127,8 @@ export function installEdition() {
     // A pointer, click or restored bookmark wins over tiny scroll movements.
     if (manualTop !== undefined && Math.abs(top - manualTop) <= 10) return;
     manualTop = undefined;
-    const end = top > 1 && top + innerHeight >= document.documentElement.scrollHeight - 2;
+    const maxTop = document.documentElement.scrollHeight - innerHeight;
+    const end = top > 1 && top >= maxTop - 2;
     let nearest: HTMLAnchorElement | undefined;
     let distance = Infinity;
     let currentDistance = Infinity;
@@ -114,14 +146,12 @@ export function installEdition() {
         return;
       }
       const center = box.top + box.height / 2;
-      // Cap the reading line at the first row's original centre, including
-      // when only a filtered subset is visible or the window is very tall.
       target ??= years.length
         ? Math.max(80, covered + 72)
-        : Math.max(covered + 25, Math.min(center + top, innerHeight * 0.3));
+        : dateLine(center, top, covered, maxTop);
       const delta = Math.abs(center - target);
       if (selected === row) currentDistance = delta;
-      if (end || delta < distance) {
+      if ((end && years.length) || delta < distance) {
         nearest = row;
         distance = delta;
       }

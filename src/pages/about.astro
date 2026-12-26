@@ -57,13 +57,17 @@ const contents = [
         </ol>
       </nav>
     </details>
-    <a href={'mailto:' + contact} class="profile-mail">메일 보내기 ↗</a>
+    <a href={'mailto:' + contact} class="profile-mail">강의·협업 문의 ↗</a>
   </div>
 
   <div class="profile-content">
     <section id="intro" class="about-section" tabindex="-1">
       <h2 class="section-label">자기소개</h2>
       <p class="about-intro-copy" set:html={renderInline(profile.intro)} />
+      <div class="intro-links">
+        <a href="#projects">사업·프로젝트 <span aria-hidden="true">↓</span></a>
+        <a href="#activity">강의·대외활동 <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <!-- 경력 -->

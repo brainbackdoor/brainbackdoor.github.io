@@ -69,6 +69,26 @@ export function installEdition() {
 
   const margin = poster.closest<HTMLElement>('.index-margin');
   const mobile = matchMedia('(max-width: 760px) and (min-height: 656px)');
+  const digits = poster.querySelector<HTMLElement>('.number-poster') ?? poster;
+  const shrink = 0.45;
+  const column = margin?.parentElement?.querySelector<HTMLElement>('.index-column');
+  if (years.length && margin && column) {
+    const tail = column.querySelectorAll<HTMLElement>('[data-filter-pages], .plain-footer');
+    // Size the last year for the settled menu, independent of the current scroll position.
+    const alignYear = () => {
+      const compact = media.matches ? 0 : shrink * digits.offsetHeight;
+      const menu = mobile.matches ? Math.ceil(margin.offsetHeight - compact) : 0;
+      const after = Array.from(tail).reduce((height, el) => height + el.offsetHeight, 0);
+      column.style.setProperty('--year-start', menu + 12 + 'px');
+      column.style.setProperty('--year-tail', after + 'px');
+    };
+    const observer = new ResizeObserver(alignYear);
+    observer.observe(margin);
+    for (const element of tail) observer.observe(element);
+    media.addEventListener('change', alignYear);
+    mobile.addEventListener('change', alignYear);
+    alignYear();
+  }
   // Pin the lower edge of the digits. Their document box and the year links
   // keep the same height, so scroll anchoring never feeds back into the scale.
   function updateCover(top: number) {
@@ -78,10 +98,9 @@ export function installEdition() {
       margin.style.removeProperty('--poster-scale');
       return 0;
     }
-    const height =
-      poster.querySelector<HTMLElement>('.number-poster')?.offsetHeight ?? poster.offsetHeight;
+    const height = digits.offsetHeight;
     const progress = media.matches ? 0 : Math.min(1, Math.max(0, (top - 62) / 146));
-    const reduction = 0.45 * progress * progress * (3 - 2 * progress);
+    const reduction = shrink * progress * progress * (3 - 2 * progress);
     const offset = height * reduction;
     margin.style.setProperty('--poster-offset', -offset + 'px');
     margin.style.setProperty('--poster-scale', String(1 - reduction));

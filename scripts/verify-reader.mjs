@@ -183,6 +183,44 @@ try {
             );
           }
         }
+        if (run('journal-end')) {
+          for (const mode of ['reduce', 'no-preference']) {
+            await page.emulateMedia({ reducedMotion: mode });
+            await go('/journal/');
+            const lastYear = page.locator('[data-years] a:visible').last();
+            const href = await lastYear.getAttribute('href');
+            const last = page.locator(href + ' .post-index a').last();
+            if (touch) await lastYear.tap();
+            else await lastYear.click();
+            await settle();
+            for (const state of ['anchor', 'end']) {
+              if (state === 'end') await scroll(1e6);
+              assert.equal(await one('[data-years] [aria-current]').getAttribute('href'), href);
+              const visible = await last.evaluate((link) => {
+                const menu = document.querySelector('.index-margin').getBoundingClientRect();
+                const box = link.getBoundingClientRect();
+                // Hit-test the unadjusted viewport. Locator clicks can scroll a clipped row into view.
+                return (menu.right <= box.left || menu.bottom <= box.top) &&
+                  box.bottom <= innerHeight && [box.left + 12, box.right - 12].every((x) =>
+                    [box.top + 2, (box.top + box.bottom) / 2, box.bottom - 2].every((y) =>
+                      document.elementFromPoint(x, y)?.closest('a') === link));
+              });
+              assert.ok(visible, mode + ' ' + state + ' last article is obscured');
+            }
+            await shot('journal-end-' + mode);
+            if (touch) {
+              const box = await last.boundingBox();
+              const url = await last.evaluate((e) => e.href);
+              await page.touchscreen.tap(box.x + 20, box.y + 5);
+              await page.waitForURL(url);
+              await one('[data-reading-return]').click();
+              await page.waitForSelector('[data-years]');
+              await settle();
+              assert.ok(Math.abs((await last.boundingBox()).y - box.y) < 2);
+            }
+          }
+          await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        }
         if (run(2)) {
           await go('/');
           const quote = one('#passage'),

@@ -29,7 +29,9 @@ try {
         serviceWorkers: 'block',
       });
       page.setDefaultTimeout(4500);
-      page.on('pageerror', (error) => errors.push([width, error.message]));
+      page.on('pageerror', (error) =>
+        errors.push([width, page.url().slice(0, 100), error.name, error.message]),
+      );
       await page.route('**/*', (route) => {
         const u = new URL(route.request().url());
         if (u.origin !== site) return route.abort();
@@ -321,7 +323,7 @@ try {
               ),
             );
           });
-          assert.equal(await rows.count(), 7);
+          assert.ok((await rows.count()) >= 7);
           assert.deepEqual(
             await rows.evaluateAll((links) => links.map((e) => e.pathname.replace(/\/$/, ''))),
             rank,
@@ -358,7 +360,79 @@ try {
           await search('test');
           assert.match(await one('#search-status').innerText(), /못했습니다/);
         }
-        // NEXT
+        if (run(6)) {
+          await page.addInitScript(() => {
+            window.addEventListener('pagereveal', (event) => {
+              window.dateEffects = [];
+              if (event.viewTransition)
+                event.viewTransition.ready.then(
+                  () => {
+                    window.dateEffects = document
+                      .getAnimations()
+                      .map((a) => a.effect?.pseudoElement || a.animationName || '')
+                      .filter((n) => n.includes('reading-date'));
+                  },
+                  () => {},
+                );
+            });
+          });
+          for (const [path, sel] of [
+            ['/', '[data-number-year="2023"][data-number-date="1109"]'],
+            ['/tech/', '.post-index a'],
+            ['/posts/', '.post-index a'],
+            ['/journal/', '.post-index a'],
+            ['/search/?q=TCP', '#search-results .post-index a'],
+          ]) {
+            await go(path);
+            await page.waitForSelector('[data-search-pending]', { state: 'detached' });
+            const item = page.locator(sel).nth(path === '/' ? 2 : 0);
+            const expected = await item.getAttribute('data-number-date');
+            const id = await item.getAttribute('id');
+            if (touch) await item.tap();
+            else await item.press('Enter');
+            await page.waitForSelector('.dateline svg');
+            await settle();
+            assert.equal(
+              await page
+                .locator('.dateline [data-digit]')
+                .evaluateAll((ns) => ns.map((n) => n.dataset.digit).join('')),
+              expected,
+            );
+            assert.equal(
+              await one('[data-reading-return]').getAttribute('data-reading-return'),
+              id.slice(5),
+            );
+            if (!reduced)
+              await page.waitForFunction(() => window.dateEffects?.length > 0, null, {
+                timeout: 1500,
+              });
+            else assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+            if (!reduced) {
+              const effects = await page.evaluate(() => window.dateEffects);
+              for (const name of ['old', 'group', 'new']) {
+                assert.ok(
+                  effects.includes('::view-transition-' + name + '(reading-date)'),
+                  path + ' date ' + name,
+                );
+              }
+            }
+            if (path === '/') await shot('reading');
+            await one('[data-reading-return]').click();
+            await page.waitForSelector('#' + id);
+            await settle();
+            assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+          }
+          await go('/posts/tcp-error-recovery/');
+          assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+          const next = await one('.related-posts a').evaluate((a) => a.pathname);
+          await one('.related-posts a').click();
+          await page.waitForURL(
+            (url) => url.pathname.replace(/\/$/, '') === next.replace(/\/$/, ''),
+          );
+          await page.waitForSelector('.article-head');
+          await settle();
+          assert.deepEqual(await page.evaluate(() => window.dateEffects), []);
+        }
         console.log('PASS', step, width);
       } catch (error) {
         errors.push([

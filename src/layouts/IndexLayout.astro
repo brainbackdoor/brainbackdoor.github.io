@@ -30,7 +30,20 @@ const split = Astro.slots.has('margin');
 ---
 <!doctype html>
 <html lang={lang} data-pagefind-ignore={noindex ? 'all' : undefined}>
-  <head><SiteMetadata {title} {description} {lang} {noindex} {ogImage} tone="journal" /></head>
+  <head>
+    <SiteMetadata {title} {description} {lang} {noindex} {ogImage} tone="journal" />
+    {!english && active !== 'curricula' && <style is:inline>
+      @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+        @view-transition { navigation: auto; }
+      }
+    </style>}
+    {reading && !english && <script is:inline>
+      // An immediate return can cancel the incoming animation before first paint.
+      document.activeViewTransition?.ready.catch((error) => {
+        if (error.name !== 'AbortError') throw error;
+      });
+    </script>}
+  </head>
   <body class="plain-index" data-edition={reading ? 'read' : active} data-split={split || undefined} id="top">
     <a class="plain-skip" href={split ? '#edition-start' : '#main-content'}>{english ? 'Skip to content' : '본문으로 건너뛰기'}</a>
     <header class="plain-nav" data-pagefind-ignore>

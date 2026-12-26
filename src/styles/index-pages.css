@@ -551,3 +551,20 @@
 @media (max-width:760px) and (prefers-reduced-motion:reduce) {
   [data-edition='journal'] :is(.post-index a, .post-year) { scroll-margin-top: 175px; }
 }
+
+/* No page-wide crossfade. Only the date moves across the navigation. */
+@media (prefers-reduced-motion: no-preference) {
+  .article-head .dateline svg { view-transition-name: reading-date; }
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(reading-date) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(.2,.72,.25,1);
+  }
+  ::view-transition-old(reading-date),
+  ::view-transition-new(reading-date) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}

@@ -2,6 +2,7 @@ import { editionFigures, figureForm, formatCount } from '../lib/edition';
 
 /** The links own the date. Only changed paths in the decorative print move. */
 export function installEdition() {
+  installDateTransition();
   const target = document.querySelector<HTMLElement>('[data-poster]');
   if (!target) return;
   const poster = target;
@@ -147,6 +148,60 @@ export function installEdition() {
   window.addEventListener('resize', schedule);
   media.addEventListener('change', schedule);
   follow();
+}
+
+// Only an ordinary navigation to the chosen article may share its date.
+// Time on a year or count page belongs to the row, never to the large number.
+function installDateTransition() {
+  if (!('onpageswap' in window)) return;
+  let pending: HTMLAnchorElement | null = null;
+  document.addEventListener('click', (event) => {
+    pending = null;
+    if (
+      event.defaultPrevented ||
+      event.button ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey ||
+      !(event.target instanceof Element)
+    )
+      return;
+    pending = event.target.closest<HTMLAnchorElement>('.post-index a[data-number-date]');
+  });
+  window.addEventListener('pageswap', ({ viewTransition, activation }) => {
+    const row = pending;
+    pending = null;
+    if (!viewTransition) return;
+    // Cancellation rejects ready (also when a second navigation interrupts the first).
+    // There is no animation to start when the browser stays on the native path.
+    void viewTransition.ready.catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+    });
+    if (
+      !row ||
+      activation?.navigationType !== 'push' ||
+      activation.entry.url !== row.href ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      viewTransition.skipTransition();
+      return;
+    }
+    const visible = (element: Element) => {
+      const r = element.getBoundingClientRect();
+      return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    };
+    const cover = document.querySelectorAll<SVGSVGElement>('[data-poster="date"] svg[data-number]');
+    const poster = row.hasAttribute('data-selected') && Array.from(cover).find(visible);
+    const source = poster || row.querySelector('time');
+    if (!source || !visible(source)) {
+      viewTransition.skipTransition();
+      return;
+    }
+    source.style.viewTransitionName = 'reading-date';
+    const clear = () => source.style.removeProperty('view-transition-name');
+    viewTransition.finished.then(clear, clear);
+  });
 }
 
 /** Counts may grow past two places. Never use a fixed-size lookup table. */

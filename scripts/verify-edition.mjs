@@ -20,6 +20,28 @@ for (const slug of publicSlugs) {
   );
 }
 
+const about = page('/about');
+assert.ok(about.includes('data-edition="about"'), 'about must use the journal layout');
+assert.doesNotMatch(about, /씨유|class="site-brand/);
+assert.match(about, /data-section="about" aria-current="page"/);
+assert.equal((about.match(/<h1\b/g) || []).length, 1);
+assert.ok(about.includes('src="/me.webp"') && about.includes('href="mailto:'));
+const menu = (html) => [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(menu(about), menu(home), 'about uses the same main navigation');
+const contents = [...about.matchAll(/<a\b[^>]*\bdata-toc\b[^>]*href="#([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(contents, [
+  'intro',
+  'career',
+  'projects',
+  'culture',
+  'activity',
+  'credentials',
+  'contact',
+]);
+for (const id of contents) {
+  assert.equal(about.split(' id="' + id + '"').length - 1, 1, 'unique about target ' + id);
+}
+
 const tech = page('/tech');
 const journal = page('/journal');
 assert.ok(tech.includes('data-topics') && tech.includes('href="/tech/infra/"'));
@@ -109,7 +131,7 @@ for (const record of inventory.pages) {
 assert.ok(
   page('/en/posts').includes('lang="en"') && page('/en/posts').includes('data-edition="archive"'),
 );
-for (const route of ['/', '/tech', '/journal', '/curricula', '/tech/infra', '/search']) {
+for (const route of ['/', '/tech', '/journal', '/curricula', '/tech/infra', '/about', '/search']) {
   const html = page(route);
   assert.ok(
     html.includes('href="#edition-start"') && html.includes('id="edition-start"'),
@@ -123,5 +145,5 @@ assert.ok(
 console.log(
   'Verified',
   publicSlugs.length,
-  'public posts, catalog, course, reading, search, sitemap, RSS and legacy entries',
+  'public posts, catalog, course, about, reading, search, sitemap, RSS and legacy entries',
 );

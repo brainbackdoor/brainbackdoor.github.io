@@ -77,11 +77,9 @@
 [data-edition='read'] .post-navigation a:is(:hover, :focus-visible) strong {
   color: var(--accent);
 }
+/* Keep component type sizes and spacing independent of the order of CSS bundles. */
 [data-edition='read'] :is(.related-post, .adjacent-nav a) strong {
-  font-size: 17px;
-  font-weight: 610;
   letter-spacing: -0.03em;
-  line-height: 1.55;
 }
 [data-edition='read'] .article-head {
   margin: 0 0 40px;
@@ -205,10 +203,6 @@
 [data-edition='read'] .post-toc nav .to-top {
   font-size: 14px;
   min-height: 44px;
-}
-[data-edition='read'] .post-mobile-toc {
-  font-size: 15px;
-  margin: 20px 0 26px;
 }
 [data-edition='read'] .post-mobile-toc summary {
   font-weight: 650;

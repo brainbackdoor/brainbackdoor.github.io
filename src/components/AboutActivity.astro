@@ -32,7 +32,7 @@ const { activity } = Astro.props;
         {activity.subProjects.map((sp) => (
           <div class="project-subentry">
             <div class="entry-heading">
-              <h4 class="text-[14.5px] font-semibold tracking-[-0.01em]">{sp.title}</h4>
+              <h4>{sp.title}</h4>
               {sp.period && (
                 <div class="entry-date">{sp.period}</div>
               )}

@@ -1,0 +1,66 @@
+<style is:global>
+  .post-content [data-passage-focus]:focus { outline: none; }
+  .post-content ::highlight(search-passage) {
+    text-decoration: underline solid var(--accent) 2px;
+    background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+</style>
+<script>
+  import { locatePassage } from '../lib/search-passage';
+
+  function revealPassage(hint: string) {
+    // Match leaf blocks only, so that a paragraph nested in a list isn't counted twice.
+    const blocks = [...document.querySelectorAll<HTMLElement>(
+      '.post-content :is(p, h2, h3, h4, li, pre, dt, dd, td, th, figcaption)',
+    )].filter(el => !el.querySelector('p, li, pre') && !el.closest('[hidden], [data-pagefind-ignore], .animated-figure'));
+    const hit = locatePassage(blocks.map(el => el.textContent ?? ''), hint, Number(params.get('at')));
+    if (!hit) return;
+    const block = blocks[hit.block];
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const range = new Range();
+    const focus = new Range();
+    let offset = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const end = offset + (node.textContent?.length ?? 0);
+      if (offset <= hit.focus && hit.focus < end) {
+        focus.setStart(node, hit.focus - offset);
+        focus.collapse(true);
+      }
+      if (offset <= hit.start && hit.start < end) range.setStart(node, hit.start - offset);
+      if (hit.end <= end) {
+        range.setEnd(node, hit.end - offset);
+        break;
+      }
+      offset = end;
+    }
+    if (!range.getClientRects().length) return;
+    const point = focus.getBoundingClientRect();
+    window.scrollBy({ top: point.top - innerHeight * .3, behavior: 'instant' });
+    if (block.scrollWidth > block.clientWidth) {
+      block.scrollLeft = point.left - block.getBoundingClientRect().left - block.clientWidth / 3;
+    }
+    if (!block.hasAttribute('tabindex')) {
+      block.tabIndex = -1;
+      // Move the keyboard reading position without a permanent box around prose.
+      if ('highlights' in CSS) block.dataset.passageFocus = '';
+      block.addEventListener('blur', () => {
+        block.removeAttribute('tabindex');
+        delete block.dataset.passageFocus;
+      }, { once: true });
+    }
+    block.focus({ preventScroll: true });
+    if ('highlights' in CSS) {
+      CSS.highlights.set('search-passage', new Highlight(range));
+      window.setTimeout(() => CSS.highlights.delete('search-passage'), 4000);
+    }
+  }
+
+  const params = new URLSearchParams(location.search);
+  const hint = params.get('passage');
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (params.get('from') === 'search' && params.get('q') && hint && nav?.type === 'navigate') {
+    document.fonts.ready.then(() => requestAnimationFrame(() => {
+      if (!location.hash && !window.scrollY && document.activeElement === document.body) revealPassage(hint);
+    }));
+  }
+</script>

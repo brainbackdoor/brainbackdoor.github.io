@@ -5,6 +5,7 @@ import '../styles/global.css';
 import '../styles/astryx.css';
 import IndexLayout from '../layouts/IndexLayout.astro';
 import ArticleReturn from './ArticleReturn.astro';
+import SearchPassage from './SearchPassage.astro';
 import ReadingHeader from './ReadingHeader.astro';
 import { contact } from '../data/about';
 import { isListedCategory } from '../lib/categories';
@@ -46,6 +47,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
   <TableOfContents slot="shortcuts" headings={headings} lang={lang} variant="shortcut" />
   <ArticleReturn slot="heading" slug={listed ? post.slug : undefined} {english} />
   <ReadingProgress />
+  {listed && !english && <SearchPassage />}
   <div class="post-page" id="post-top">
     <div class="reading-layout">
       <article class="post-article" data-pagefind-body>

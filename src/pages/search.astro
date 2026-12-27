@@ -11,7 +11,7 @@ const posts = await loadPosts('ko');
     <form action="/search/#search-status" method="get" role="search" id="post-search" hidden>
       <label for="query">제목과 본문에서 찾기</label>
       <div class="search-field">
-        <input type="search" id="query" name="q" required />
+        <input type="search" id="query" name="q" autocomplete="off" required />
         <button type="submit">검색 <span aria-hidden="true">→</span></button>
       </div>
       <a href="/search/" id="clear-search" hidden>검색 초기화</a>
@@ -40,7 +40,26 @@ const posts = await loadPosts('ko');
   #clear-search { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); }
   .search-summary { padding: 20px 0; border-top: 2px solid var(--ink); }
   #search-status { width: fit-content; overflow-wrap: anywhere; font-weight: 530; margin: 0; }
-  #search-results :global(.post-index a) { row-gap: 7px; }
+  #search-results :global(.post-index li:has(.search-passage) a:first-child) {
+    padding-bottom: 5px;
+    min-height: 44px;
+  }
+  #search-results :global(.post-index .search-passage) {
+    display: block;
+    padding: 2px 0 13px;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  #search-results :global(.search-passage small::after) {
+    content: ' ↓';
+    color: var(--accent);
+    white-space: pre;
+  }
+  #search-results :global(.search-passage:is(:hover, :focus-visible) small) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+  }
   #search-results :global(small) {
     grid-column: 1 / -1;
     color: var(--muted);
@@ -68,6 +87,8 @@ const posts = await loadPosts('ko');
 
 <script>
   import { searchExcerpts, type SearchHit } from '../lib/search-excerpt';
+  import { rankHits, searchForms } from '../lib/search-terms';
+  import { passageHint } from '../lib/search-passage';
   import { displayCount } from '../scripts/edition';
 
   const field = document.querySelector<HTMLInputElement>('#query')!;
@@ -83,6 +104,11 @@ const posts = await loadPosts('ko');
   const submitted = location.hash === '#search-status';
   if (submitted) history.replaceState(history.state, '', location.pathname + location.search);
   field.value = query;
+  // The submitted value belongs to the next history entry. A cached page
+  // can also retain that draft even when native form restoration is disabled.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) field.value = new URLSearchParams(location.search).get('q') ?? '';
+  });
   document.getElementById('post-search')!.hidden = false;
 
   function ready() {
@@ -134,14 +160,18 @@ const posts = await loadPosts('ko');
       status.textContent = query.trim() + ' 검색 중…';
       const index = '/pagefind/pagefind.js';
       const pagefind = await import(/* @vite-ignore */ index);
-      const response = await pagefind.search(query.trim());
-      const ranked: SearchHit[] = await Promise.all(
-        response.results.map((result: { data(): Promise<SearchHit> }) => result.data())
-      );
+      const groups = await Promise.all(searchForms(query).map(async form => {
+        const response = await pagefind.search(form);
+        const hits: SearchHit[] = await Promise.all(
+          response.results.map((result: { data(): Promise<SearchHit> }) => result.data())
+        );
+        return { query: form, hits };
+      }));
+      const ranked = rankHits(groups);
 
       if (cleared) return;
 
-      // The local list owns visibility and dates. Pagefind supplies rank and match locations.
+      // The local list owns visibility and dates even when spelling variants add new hits.
       const rows = new Map(original.map(row => {
         const link = row.querySelector('a')!;
         return [link.pathname.replace(/\/$/, ''), row] as const;
@@ -163,7 +193,8 @@ const posts = await loadPosts('ko');
       const excerpts = searchExcerpts(hits, query);
       const matchedRows = [...matches.values()];
       for (const [i, words] of excerpts.entries()) {
-        if (!words.length) continue;
+        const hint = passageHint(words);
+        if (!hint) continue;
         const excerpt = document.createElement('small');
         words.forEach(({ text, match }) => {
           if (match) {
@@ -172,7 +203,17 @@ const posts = await loadPosts('ko');
             excerpt.append(mark);
           } else excerpt.append(text);
         });
-        matchedRows[i].querySelector('a')!.append(excerpt);
+        const title = matchedRows[i].querySelector('a')!;
+        const href = new URL(title.href);
+        href.searchParams.set('passage', hint.text);
+        if (hint.at) href.searchParams.set('at', String(hint.at));
+        const link = document.createElement('a');
+        link.href = href.href;
+        link.id = 'excerpt-' + title.id.slice('post-'.length);
+        link.className = 'search-passage';
+        link.setAttribute('aria-label', '이 구절부터 읽기 · ' + excerpt.textContent);
+        link.append(excerpt);
+        title.after(link);
       }
       list?.replaceChildren(...matchedRows);
       results.hidden = matches.size === 0;

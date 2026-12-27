@@ -3,6 +3,7 @@ export interface SearchHit {
   content: string;
   locations: number[];
   meta?: { title?: string };
+  matchedQuery?: string;
 }
 
 const endsSentence = (word: string) => /[.!?。！？]["'”’)]?$/u.test(word);
@@ -109,7 +110,7 @@ export function searchExcerpt(content: string, title: string, locations: number[
 
 /** Prefer a passage particular to this article. Never reorder the results. */
 export function searchExcerpts(hits: SearchHit[], query: string) {
-  const groups = hits.map(hit => candidates(hit.content, hit.meta?.title ?? '', hit.locations, query));
+  const groups = hits.map(hit => candidates(hit.content, hit.meta?.title ?? '', hit.locations, hit.matchedQuery ?? query));
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const group of groups) {

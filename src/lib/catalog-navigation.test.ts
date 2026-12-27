@@ -138,3 +138,10 @@ it('이전 주소도 도착하는 지면에 맞춰 복귀 문구를 읽는다', 
   expect(text('infra')).toBe('← 인프라공방으로 돌아가기');
   expect(text('archive')).toBe('← 전체 글로 돌아가기');
 });
+
+it('restores keyboard focus to the excerpt link without persisting its text as a filter', () => {
+  const params = new URLSearchParams({ from: 'search', q: 'TCP', passage: 'TCP data' });
+  expect(catalogReturn(params, 'a').href).toBe('/search/?q=TCP#excerpt-a');
+  params.set('from', 'home');
+  expect(catalogReturn(params, 'a').href).toBe('/#post-a');
+});

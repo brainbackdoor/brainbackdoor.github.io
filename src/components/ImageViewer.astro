@@ -21,12 +21,24 @@ const label = en ? 'Original size' : '원본 크기';
     type Preview = { id: string; x: number; y: number; top: number };
     const previews = new Map<string, (preview: Preview) => void>();
     let bookmark: { trigger: HTMLButtonElement; top: number } | undefined;
+    // A native close event can arrive after a link behind the dialog was followed.
+    // Keep the overlay modal until popstate returns to the article.
+    let dismissing = false;
+    function requestDismiss(event: Event) {
+      if (!history.state?.imagePreview) return;
+      event.preventDefault();
+      if (dismissing) return;
+      dismissing = true;
+      history.back();
+    }
+    viewer.addEventListener('cancel', requestDismiss);
+    viewer.querySelector('form')!.addEventListener('submit', requestDismiss);
     viewer.addEventListener('close', () => {
       // A queued close can arrive after another image has opened.
       if (viewer.open) return;
       area.replaceChildren();
-      // The browser has already left this entry when Back caused the close.
-      if (history.state?.imagePreview) history.back();
+      // Programmatic dialog.close() skips both cancel and submit.
+      if (history.state?.imagePreview && !dismissing) history.back();
     });
     for (const image of document.querySelectorAll<HTMLImageElement>('.post-content img[data-zoom]')) {
       if (image.closest('a, button, details, .animated-figure')) continue;
@@ -71,6 +83,7 @@ const label = en ? 'Original size' : '원본 크기';
 
     // Only restore an image registered by this article. Forward must not push a new entry.
     const restore = () => {
+      dismissing = false;
       const preview: Preview | undefined = history.state?.imagePreview;
       const show = preview && previews.get(preview.id);
       if (show) {

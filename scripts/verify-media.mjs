@@ -56,9 +56,17 @@ try {
       if (shots) await page.screenshot({ path: join(shots, name + '-' + width + '.png') });
     };
     const dialog = page.getByRole('dialog');
+    await page.addInitScript(() => {
+      window.closedWithPreviewEntry = false;
+      document.addEventListener('beforetoggle', event => {
+        if (event.target.id === 'image-viewer' && event.newState === 'closed' && history.state?.imagePreview)
+          window.closedWithPreviewEntry = true;
+      }, true);
+    });
     const closedAt = async (trigger, y) => {
       await dialog.waitFor({ state: 'hidden' });
       await settle();
+      assert.equal(await page.evaluate(() => window.closedWithPreviewEntry), false, 'finish history before dismissal');
       assert.ok(await trigger.evaluate(e => e === document.activeElement), 'focus on source');
       assert.ok(Math.abs(await position() - y) <= 1, 'return to reading position');
     };
@@ -76,10 +84,13 @@ try {
     const y = await center(packet);
     await activate(packet);
     await dialog.waitFor();
+    await dialog.locator('img').evaluate(img => img.decode());
+    await shot('zoom-packet');
     assert.equal(page.url(), article);
     await page.goBack();
     assert.equal(page.url(), article, 'Back must close the preview, not leave the article');
     await closedAt(packet, y);
+    await shot('back-to-packet');
     assert.deepEqual(await page.evaluate(() => history.state?.articleVisit), visit);
     await page.goForward();
     await dialog.waitFor();
@@ -147,6 +158,7 @@ try {
         await toggle.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await activate(toggle);
         const img = source.locator('img').first();
+        await img.scrollIntoViewIfNeeded();
         await img.evaluate(e => e.decode());
         assert.ok(await img.isVisible(), slug);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);

@@ -402,6 +402,10 @@ try {
               return stillVisible;
             });
             assert.ok(reopened, 'closing a previous preview should not clear the new image');
+            // dialog.close() queues the close event. Observe its return before navigating away.
+            await page.waitForFunction(() => !history.state?.imagePreview);
+            await settle();
+            assert.ok(await trigger.evaluate(e => e === document.activeElement));
           }
           for (const route of ['2024-retrospect', 'tcp-error-recovery']) {
             await go('/posts/' + route + '/');

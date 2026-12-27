@@ -50,10 +50,10 @@ it('uses the excerpt text near the highlighted word without the truncation marks
     { text: '… 앞 문장 ', match: false }, { text: 'TCP', match: true },
     { text: ' 성능을 살핀다. …', match: false },
   ]);
-  expect(hint).toBe('앞 문장 TCP 성능을 살핀다.');
-  expect(locatePassage(['TCP', '앞 문장\nTCP 성능을 살핀다. 다른 글'], hint))
-    .toEqual({ block: 1, start: 0, end: '앞 문장\nTCP 성능을 살핀다.'.length });
-  expect(passageHint([{ text: '제목', match: false }])).toBe('');
+  expect(hint).toEqual({ text: '앞 문장 TCP 성능을 살핀다.', at: 3 });
+  expect(locatePassage(['TCP', '앞 문장\nTCP 성능을 살핀다. 다른 글'], hint!.text, hint!.at))
+    .toEqual({ block: 1, focus: 5, start: 5, end: '앞 문장\nTCP 성능을 살핀다.'.length });
+  expect(passageHint([{ text: '제목', match: false }])).toBeUndefined();
 });
 
 it('does not guess a destination for repeated or missing text', () => {
@@ -67,4 +67,18 @@ it('keeps the whole Korean sentence on arrival even when a snippet ends mid-word
   const block = '첫 문장. ' + sentence + ' 다음 문장.';
   const hit = locatePassage([block], 'innodb_buffer_pool_size의 설정을 확');
   expect(block.slice(hit?.start, hit?.end)).toBe(sentence);
+});
+
+it('finds a term in a heading when Pagefind added the final punctuation', () => {
+  expect(locatePassage(['3. Tomcat 개선하기'], 'Tomcat 개선하기.'))
+    .toEqual({ block: 0, start: 3, end: 14, focus: 3 });
+});
+
+it('uses the exact matched token when the excerpt runs across code and prose', () => {
+  const blocks = ['-jar [app] &', 'tomcat 구동 시 블로킹 이슈'];
+  const hint = '[app] & tomcat 구동 시 블로킹 이슈.';
+  const hit = locatePassage(blocks, hint, 6);
+  expect(hit).toEqual({ block: 1, start: 0, end: blocks[1].length, focus: 0 });
+  expect(locatePassage(blocks, hint, -1)).toBeUndefined();
+  expect(locatePassage(blocks, hint, 80)).toBeUndefined();
 });

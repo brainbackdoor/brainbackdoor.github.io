@@ -87,6 +87,7 @@ const posts = await loadPosts('ko');
 
 <script>
   import { searchExcerpts, type SearchHit } from '../lib/search-excerpt';
+  import { rankHits, searchForms } from '../lib/search-terms';
   import { passageHint } from '../lib/search-passage';
   import { displayCount } from '../scripts/edition';
 
@@ -159,14 +160,18 @@ const posts = await loadPosts('ko');
       status.textContent = query.trim() + ' 검색 중…';
       const index = '/pagefind/pagefind.js';
       const pagefind = await import(/* @vite-ignore */ index);
-      const response = await pagefind.search(query.trim());
-      const ranked: SearchHit[] = await Promise.all(
-        response.results.map((result: { data(): Promise<SearchHit> }) => result.data())
-      );
+      const groups = await Promise.all(searchForms(query).map(async form => {
+        const response = await pagefind.search(form);
+        const hits: SearchHit[] = await Promise.all(
+          response.results.map((result: { data(): Promise<SearchHit> }) => result.data())
+        );
+        return { query: form, hits };
+      }));
+      const ranked = rankHits(groups);
 
       if (cleared) return;
 
-      // The local list owns visibility and dates. Pagefind supplies rank and match locations.
+      // The local list owns visibility and dates even when spelling variants add new hits.
       const rows = new Map(original.map(row => {
         const link = row.querySelector('a')!;
         return [link.pathname.replace(/\/$/, ''), row] as const;
@@ -188,7 +193,8 @@ const posts = await loadPosts('ko');
       const excerpts = searchExcerpts(hits, query);
       const matchedRows = [...matches.values()];
       for (const [i, words] of excerpts.entries()) {
-        if (!words.length) continue;
+        const hint = passageHint(words);
+        if (!hint) continue;
         const excerpt = document.createElement('small');
         words.forEach(({ text, match }) => {
           if (match) {
@@ -198,9 +204,9 @@ const posts = await loadPosts('ko');
           } else excerpt.append(text);
         });
         const title = matchedRows[i].querySelector('a')!;
-        const hint = passageHint(words);
         const href = new URL(title.href);
-        href.searchParams.set('passage', hint);
+        href.searchParams.set('passage', hint.text);
+        if (hint.at) href.searchParams.set('at', String(hint.at));
         const link = document.createElement('a');
         link.href = href.href;
         link.id = 'excerpt-' + title.id.slice('post-'.length);

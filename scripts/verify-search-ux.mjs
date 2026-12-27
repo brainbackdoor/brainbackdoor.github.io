@@ -146,6 +146,25 @@ try {
     await page.goto(stale.href);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.goto(search.href);
+    await ready();
+    for (const q of ['스프링 부트', '스프링부트', 'Spring Boot']) {
+      await submit(q);
+      const titles = await rows.locator('span').allTextContents();
+      assert.equal(new Set(titles).size, titles.length);
+      const relevant = ['학습 목표', '미션 진행방법', '서비스 운영하기 미션 가이드'];
+      assert.deepEqual(titles.slice(0, 3).sort(), [...relevant].sort());
+      assert.equal(titles[0], q === 'Spring Boot' ? '미션 진행방법' : '학습 목표');
+      if (q === '스프링 부트') assert.equal(titles.at(-1), '2024년 회고');
+      const selected = page.locator('#search-results li').filter({ hasText: '미션 진행방법' });
+      assert.deepEqual(await selected.locator('mark').allTextContents(), ['Spring', 'Boot']);
+      await shot('terms-' + q.replace(' ', '-'));
+      await activate(selected.locator('.search-passage'));
+      await page.waitForFunction(() => CSS.highlights.has('search-passage'));
+      await activate(page.locator('[data-reading-return]').first());
+      await ready();
+      assert.equal(await field.inputValue(), q);
+    }
     for (const [slug, duplicate] of [
       ['623ea5b7-3623-4843-9926-8b29e76b9b71', true],
       ['7b4ef2a7-32e3-4b8e-b243-ec88a5e38708', true],

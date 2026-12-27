@@ -27,6 +27,8 @@ src/
 
 소개는 [전용 스타일](src/styles/about.css)로 프로필과 목차, 이력을 배치한다. 한국어와 영어 글 상세는 [PostArticle](src/components/PostArticle.astro)에서 IndexLayout을 사용한다. 라이프도 같은 지면을 사용하며 일반 탐색에서 제외한다. 목록의 디자인을 변경할 때 이들 지면의 서체·레이아웃·사진·도해·탐색 동작을 보존한다.
 
+기존 글을 고치거나 새 글을 쓸 때는 [페이지 작성 규칙](docs/page-authoring.md)에서 원본 자료 보존, 소개 중복, 인용과 도해, 화면 검수 절차를 확인한다.
+
 ## 배포
 
 `main`에 push하면 GitHub Actions가 빌드 후 Pages에 배포한다.

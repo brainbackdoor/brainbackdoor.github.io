@@ -17,6 +17,7 @@ import {
 } from '../data/about';
 import '../styles/about.css';
 
+const inquiryLabel = '강의·협업 문의 ↗';
 const contents = [
   ['intro', '자기소개'],
   ['career', '경력'],
@@ -57,7 +58,7 @@ const contents = [
         </ol>
       </nav>
     </details>
-    <a href={'mailto:' + contact} class="profile-mail">강의·협업 문의 ↗</a>
+    <a href={'mailto:' + contact} class="profile-mail">{inquiryLabel}</a>
   </div>
 
   <div class="profile-content">
@@ -134,7 +135,10 @@ const contents = [
     </section>
 
     <section id="activity" class="about-section" tabindex="-1">
-      <h2 class="section-label">대외활동</h2>
+      <div class="activity-heading">
+        <h2 class="section-label">대외활동</h2>
+        <a class="activity-mail" href={'mailto:' + contact}>{inquiryLabel}</a>
+      </div>
       <ul class="activity-grid" role="list">
         {externalActivities.map((activity) => {
           const Tag = activity.href ? 'a' : 'div';

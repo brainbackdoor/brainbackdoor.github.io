@@ -964,7 +964,34 @@ try {
               const y = document.getElementById(id).getBoundingClientRect().top;
               return location.hash === '#' + id && current?.hash === location.hash && y >= 0 && y < 65;
             }, id);
-            if (id === 'activity') await shot('profile-activity');
+            if (id === 'activity') {
+              await shot('profile-activity');
+              const inquiry = one('#activity a[href^="mailto:"]');
+              assert.equal(await inquiry.isVisible(), width <= 760, 'activity inquiry on a single column');
+              if (width <= 760) {
+                assert.equal(await inquiry.getAttribute('href'), await mail.getAttribute('href'));
+                assert.equal(await inquiry.innerText(), await mail.innerText());
+                assert.ok(await inquiry.evaluate(el => {
+                  const { left, right, top, bottom, height } = el.getBoundingClientRect();
+                  const heading = document.querySelector('#activity h2').getBoundingClientRect();
+                  return left > heading.right && top <= heading.top && bottom >= heading.bottom &&
+                    bottom <= innerHeight && height >= 44 &&
+                    el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+                }), 'activity inquiry beside heading');
+                await one('#activity').focus();
+                await page.keyboard.press('Tab');
+                assert.ok(await inquiry.evaluate(el => el === document.activeElement));
+                await page.addStyleTag({content: '#activity h2, #activity a[href^="mailto:"]{font-size:36px!important}'});
+                await settle();
+                assert.ok(await inquiry.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  const heading = document.querySelector('#activity h2').getBoundingClientRect();
+                  const grid = document.querySelector('#activity ul').getBoundingClientRect();
+                  return box.top >= heading.bottom && box.right <= innerWidth && grid.top - box.bottom >= 8;
+                }), 'enlarged inquiry below heading');
+                await shot('profile-activity-large');
+              }
+            }
             await go('/about/');
           }
           if (width <= 760) {

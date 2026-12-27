@@ -77,6 +77,103 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('playback')) {
+          await go('/posts/tcp-error-recovery/');
+          const activate = target => touch ? target.tap() : target.press('Enter');
+          for (const [selector, name] of [['.animated-figure', 'tcp'], ['[data-figure-id]', 'lesson']]) {
+            const figure = one(selector);
+            const canvas = figure.locator('canvas').first();
+            const toggle = figure.locator('button');
+            const reveal = () => figure.evaluate(e => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+            const time = () => canvas.getAttribute('data-elapsed');
+            await reveal();
+            await page.waitForFunction(s => !document.querySelector(s).closest('astro-island')?.hasAttribute('ssr'), selector);
+            if (reduced) {
+              assert.equal(await toggle.count(), 0);
+              assert.equal(await figure.getAttribute('data-playing'), 'false');
+              continue;
+            }
+            await page.waitForFunction(s => document.querySelector(s).dataset.playing === 'true', selector);
+            assert.equal(await toggle.count(), 1, name + ' has one pause control');
+            assert.equal(await toggle.innerText(), '멈춤');
+            await page.waitForFunction(s => Number(document.querySelector(s + ' canvas').dataset.elapsed) > 1350, selector);
+            await activate(toggle);
+            await settle();
+            assert.equal(await toggle.innerText(), '계속');
+            assert.equal(await figure.getAttribute('data-playing'), 'false');
+            const paused = await time();
+            await shot(name + '-paused');
+            await page.setViewportSize({width: width - 30, height});
+            await settle();
+            await page.setViewportSize({width, height});
+            await scroll(1e6);
+            await reveal();
+            await settle();
+            assert.equal(await time(), paused);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await toggle.waitFor({state: 'hidden'});
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await toggle.waitFor();
+            assert.equal(await time(), paused);
+            assert.equal(await toggle.innerText(), '계속');
+            await activate(toggle);
+            await page.waitForFunction(([s, t]) => document.querySelector(s).dataset.playing === 'true'
+              && Number(document.querySelector(s + ' canvas').dataset.elapsed) > Number(t), [selector, paused]);
+            await scroll(1e6);
+            await page.waitForFunction(s => document.querySelector(s).dataset.playing === 'false', selector);
+          }
+        }
+        if (run('link-names')) {
+          await go('/posts/f67aa01c-218b-4ada-8dcd-82ab9cce4b9c/');
+          const kotlin = one('.post-content a[href$="#function-formatting"]');
+          assert.equal(await page.locator('.post-content a[href$="#function-formatting"]').count(), 1);
+          await kotlin.focus();
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          assert.ok(await kotlin.evaluate(e => e === document.activeElement && e.offsetWidth > 0));
+          await shot('named-code-link');
+          await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
+          const sheet = one('.post-content figcaption a');
+          assert.ok((await sheet.innerText()).includes('팀 회고'));
+          assert.ok((await sheet.getAttribute('href')).startsWith('https://docs.google.com/spreadsheets/'));
+          await shot('named-sheet');
+        }
+        if (run('contents')) {
+          if (width <= 1050) {
+            await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+            const summary = one('.post-mobile-toc summary');
+            if (touch) await summary.tap();
+            else await summary.press('Enter');
+            const entries = page.locator('.post-mobile-toc li');
+            assert.equal(await entries.count(), 5);
+            assert.ok(await entries.evaluateAll(items => items.every(item => {
+              const link = item.querySelector('a');
+              const heading = document.getElementById(link.dataset.postToc);
+              return getComputedStyle(item).listStyleType === 'none'
+                && link.offsetHeight >= 40 && getComputedStyle(link).fontSize === '14px'
+                && heading.textContent === link.textContent;
+            })), 'single original heading and a readable tap target');
+            await shot('contents-open');
+          } else {
+            await page.setViewportSize({ width: 1060, height: 640 });
+            await go('/posts/623ea5b7-3623-4843-9926-8b29e76b9b71/');
+            const last = page.locator('.post-content h2').last();
+            await last.evaluate(e => e.scrollIntoView({ behavior: 'instant' }));
+            await settle();
+            const panel = one('.post-toc');
+            assert.ok(await panel.evaluate(e => {
+              const active = e.querySelector('[aria-current]');
+              return active?.textContent.startsWith('10.')
+                && active.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1;
+            }), 'current section visible inside the short sidebar');
+            await shot('contents-end');
+            await panel.evaluate(e => { e.scrollTop = 0; });
+            await page.evaluate(() => window.scrollBy({top: 8, behavior: 'instant'}));
+            await settle();
+            assert.equal(await panel.evaluate(e => e.scrollTop), 0, 'respect manual navigation');
+            await page.setViewportSize({ width, height });
+          }
+        }
         if (run('excerpts')) {
           const show = async (selector, name) => {
             const part = one(selector);
@@ -156,6 +253,13 @@ try {
           await shot('reading');
         }
         if (run('materials')) {
+          await go('/posts/ad9d2017-f854-4a97-bddb-6a8981dc14c1/');
+          const smoke = page.locator('.code-block pre').filter({ hasText: '# smoke.js' }).first();
+          await smoke.evaluate(e => window.scrollTo({ top: scrollY + e.getBoundingClientRect().top - 93, behavior: 'instant' }));
+          await shot('code-contrast');
+          assert.equal(await smoke.evaluate(e => getComputedStyle(e.querySelector('code')).fontSize),
+            width <= 600 ? '12.5px' : '12px');
+          assert.equal(await smoke.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(247, 244, 236)');
           await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
           const surface = (selector) => one(selector).evaluate(e => getComputedStyle(e).backgroundColor);
           const tableColor = await surface('.post-content th');
@@ -298,6 +402,10 @@ try {
               return stillVisible;
             });
             assert.ok(reopened, 'closing a previous preview should not clear the new image');
+            // dialog.close() queues the close event. Observe its return before navigating away.
+            await page.waitForFunction(() => !history.state?.imagePreview);
+            await settle();
+            assert.ok(await trigger.evaluate(e => e === document.activeElement));
           }
           for (const route of ['2024-retrospect', 'tcp-error-recovery']) {
             await go('/posts/' + route + '/');
@@ -564,6 +672,108 @@ try {
             assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
           }
         }
+        if (run('margin-fit')) {
+          const margin = one('.index-margin');
+          const position = () => margin.evaluate(el => getComputedStyle(el).position);
+          for (const path of ['/', '/journal/', '/tech/', '/curricula/', '/tech/infra/']) {
+            await page.setViewportSize({width, height: 640});
+            await go(path);
+            await scroll(await page.evaluate(() => document.documentElement.scrollHeight / 2));
+            await shot('margin-' + (path.split('/').filter(Boolean).join('-') || 'home'));
+            if (width === 1280) {
+              assert.equal(await position(), 'sticky', path);
+              assert.ok(await margin.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight;
+              }), path);
+              if (path === '/') {
+                const misses = await page.locator('.post-index a[data-number-date]').evaluateAll(async rows => {
+                  const rail = document.querySelector('.index-margin');
+                  const failures = [];
+                  for (const row of rows) {
+                    row.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }));
+                    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+                    const box = rail.getBoundingClientRect();
+                    if (box.top < 0 || box.bottom > innerHeight)
+                      failures.push([row.id, box.height]);
+                  }
+                  return failures;
+                });
+                assert.deepEqual(misses, [], 'home margin clipped after changing reading selection');
+              }
+              await margin.evaluate(el => el.style.paddingBottom = '110vh');
+              await settle();
+              assert.equal(await position(), 'static', 'oversize ' + path);
+              await margin.evaluate(el => el.style.removeProperty('padding-bottom'));
+              await settle();
+              assert.equal(await position(), 'sticky', 'restored ' + path);
+            } else if (width <= 760) {
+              assert.equal(await position(), 'static', path);
+            }
+            await page.setViewportSize({width, height});
+            await settle();
+            if (width <= 760) {
+              const poster = path === '/' || path === '/journal/';
+              assert.equal(await position(), poster ? 'sticky' : 'static', 'portrait ' + path);
+            } else if (width === 1280) {
+              assert.equal(await position(), 'sticky', 'regular ' + path);
+            }
+          }
+        }
+        if (run('course-flow')) {
+          const follow = async (link, href) => {
+            await Promise.all([
+              page.waitForURL(site + href),
+              touch ? link.tap() : link.press('Enter'),
+            ]);
+            await settle();
+          };
+          for (const path of ['/curricula/', '/tech/infra/']) {
+            await go(path);
+            const missions = await page.locator('.mission').evaluateAll(nodes =>
+              nodes.map(node => ({
+                id: node.id,
+                links: [node.querySelector('.links a'), ...node.querySelectorAll('.stage')]
+                  .map(a => ({ id: a.id, href: a.getAttribute('href'), label: a.querySelector(':scope > span:nth-of-type(2)')?.textContent })),
+              })),
+            );
+            for (const {id, links} of missions) {
+              await follow(one('#' + links[0].id), links[0].href);
+              for (const [i, lesson] of links.entries()) {
+                const next = links[i + 1];
+                const destination = next?.href ?? path + '#' + id;
+                const first = one('.related-posts a');
+                assert.equal(await first.getAttribute('href'), destination);
+                assert.deepEqual(await page.locator('[data-reading-return]').evaluateAll(rows =>
+                  rows.map(row => row.getAttribute('href'))), Array(2).fill(path + '#' + lesson.id));
+                assert.ok(await one('[data-section="curricula"][aria-current]').isVisible());
+                if (next) {
+                  assert.ok((await first.innerText()).includes('다음 실습 0' + (i + 1)));
+                  assert.equal(await first.locator('strong').innerText(), next.label);
+                  const paths = await page.locator('.post-navigation a').evaluateAll(rows =>
+                    rows.map(a => a.pathname.replace(/\/$/u, '')));
+                  assert.equal(paths.length, new Set(paths).size);
+                }
+                const sameMission = await page.locator('.post-navigation a').evaluateAll(rows =>
+                  rows.map(a => a.getAttribute('href')));
+                for (const { href } of links) {
+                  const root = href.split('/?')[0];
+                  assert.ok(sameMission.filter(url => url.startsWith(root)).every(url => url === href));
+                }
+                if (id === 'mission-conference' && i === 1 && path === '/curricula/') {
+                  await scroll(1e6);
+                  await shot('course-next');
+                }
+                await follow(first, destination);
+              }
+              assert.ok(await one('#' + id).evaluate(el =>
+                el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().top < innerHeight));
+            }
+            await go(missions[0].links[1].href.split('?')[0]);
+            assert.equal(await one('[data-reading-return]').getAttribute('href'), '/posts/');
+            assert.equal(await page.locator('.post-navigation a[href*="from="]').count(), 0);
+          }
+        }
         if (run(4)) {
           await go('/tech/');
           const title = one('.post-index a > span');
@@ -646,7 +856,8 @@ try {
             await settle();
           };
           await search('TCP');
-          const rows = page.locator('#search-results li a');
+          const rows = page.locator('#search-results li a[id^="post-"]');
+          const highlights = page.locator('#search-results li small mark');
           const rank = await page.evaluate(async () => {
             const api = await import('/pagefind/pagefind.js');
             return Promise.all(
@@ -661,7 +872,7 @@ try {
             rank,
           );
           assert.ok(
-            (await rows.locator('small mark').count()) >= 3,
+            (await highlights.count()) >= 3,
             'missing Pagefind body matches',
           );
           assert.match(await one('#search-results small mark').innerText(), /^TCP$/i);
@@ -675,12 +886,12 @@ try {
           assert.equal(await rows.count(), rank.length);
           await search('SpringCamp');
           assert.equal(await rows.count(), 1);
-          assert.equal(await rows.locator('mark').count(), 0, 'title-only match');
+          assert.equal(await highlights.count(), 0, 'title-only match');
           await search('톰캣');
-          assert.ok((await rows.locator('mark').count()) > 0);
+          assert.ok((await highlights.count()) > 0);
           await search('qzwtivl'.repeat(40));
           assert.equal(
-            await rows.locator('mark').count(),
+            await highlights.count(),
             0,
             'partial index tokens are not literal matches',
           );
@@ -862,7 +1073,34 @@ try {
               const y = document.getElementById(id).getBoundingClientRect().top;
               return location.hash === '#' + id && current?.hash === location.hash && y >= 0 && y < 65;
             }, id);
-            if (id === 'activity') await shot('profile-activity');
+            if (id === 'activity') {
+              await shot('profile-activity');
+              const inquiry = one('#activity a[href^="mailto:"]');
+              assert.equal(await inquiry.isVisible(), width <= 760, 'activity inquiry on a single column');
+              if (width <= 760) {
+                assert.equal(await inquiry.getAttribute('href'), await mail.getAttribute('href'));
+                assert.equal(await inquiry.innerText(), await mail.innerText());
+                assert.ok(await inquiry.evaluate(el => {
+                  const { left, right, top, bottom, height } = el.getBoundingClientRect();
+                  const heading = document.querySelector('#activity h2').getBoundingClientRect();
+                  return left > heading.right && top <= heading.top && bottom >= heading.bottom &&
+                    bottom <= innerHeight && height >= 44 &&
+                    el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+                }), 'activity inquiry beside heading');
+                await one('#activity').focus();
+                await page.keyboard.press('Tab');
+                assert.ok(await inquiry.evaluate(el => el === document.activeElement));
+                await page.addStyleTag({content: '#activity h2, #activity a[href^="mailto:"]{font-size:36px!important}'});
+                await settle();
+                assert.ok(await inquiry.evaluate(el => {
+                  const box = el.getBoundingClientRect();
+                  const heading = document.querySelector('#activity h2').getBoundingClientRect();
+                  const grid = document.querySelector('#activity ul').getBoundingClientRect();
+                  return box.top >= heading.bottom && box.right <= innerWidth && grid.top - box.bottom >= 8;
+                }), 'enlarged inquiry below heading');
+                await shot('profile-activity-large');
+              }
+            }
             await go('/about/');
           }
           if (width <= 760) {

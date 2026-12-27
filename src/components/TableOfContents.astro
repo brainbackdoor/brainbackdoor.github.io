@@ -20,7 +20,7 @@ const title = lang === 'en' ? 'On this page' : '이 글의 내용';
   <details class="post-mobile-toc" data-pagefind-ignore>
     <summary id="toc-summary">{title}</summary>
     <nav aria-label={title}>
-      <ol>{items.map((heading) => <li><a href={`#${heading.slug}`} data-post-toc={heading.slug}>{heading.text}</a></li>)}</ol>
+      <ol role="list">{items.map((heading) => <li><a href={`#${heading.slug}`} data-post-toc={heading.slug}>{heading.text}</a></li>)}</ol>
     </nav>
   </details>
 ) : (
@@ -44,9 +44,8 @@ const title = lang === 'en' ? 'On this page' : '이 글의 내용';
   .post-toc .to-top { display:inline-block;margin-top:23px;padding:0;font-size:11px;border:0; }
   .post-mobile-toc { display:none;margin:26px 0 29px;border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border);font-size:13px;color:var(--color-ink-muted); }
   .post-mobile-toc summary { padding:14px 0;cursor:pointer;color:var(--color-ink); }
-  .post-mobile-toc ol { margin:0 0 17px;padding-left:20px;list-style:decimal; }
-  .post-mobile-toc li { margin:8px 0; }
-  .post-mobile-toc a { display:block;padding:3px 0; }
+  .post-mobile-toc ol { margin:0 0 12px;padding:0;list-style:none; }
+  .post-mobile-toc a { display:flex;align-items:center;min-height:40px;font-size:14px;line-height:1.5;letter-spacing:-.02em;color:var(--color-ink);overflow-wrap:anywhere; }
   .post-mobile-toc a[aria-current='location'], a:hover { color:var(--color-accent); }
   @media(max-width:1100px) { .post-toc{display:none}.post-mobile-toc{display:block} }
 </style>
@@ -66,21 +65,36 @@ const title = lang === 'en' ? 'On this page' : '이 글의 내용';
   }
   const headings = [...document.querySelectorAll<HTMLElement>('.post-content h2[id]')];
   const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-post-toc]')];
-  const updatePostToc = () => {
+  const panel = document.querySelector<HTMLElement>('.post-toc');
+  let previous: string | undefined;
+  const updatePostToc = (resized = false) => {
     let current: string | undefined;
     for (const heading of headings) {
       if (heading.getBoundingClientRect().top > Math.max(80, window.innerHeight * 0.3)) break;
       current = heading.id;
     }
+    if (previous === current && !resized) return;
+    previous = current;
     for (const link of links) {
       if (link.dataset.postToc === current) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
+    // Only scroll the rail. Keep a reader's keyboard navigation in place.
+    if (!panel || !panel.clientHeight || panel.matches(':focus-within')) return;
+    const active = panel.querySelector('[aria-current]');
+    if (!active) {
+      panel.scrollTop = 0;
+      return;
+    }
+    const item = active.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    if (item.top < bounds.top) panel.scrollTop += Math.floor(item.top - bounds.top);
+    else if (item.bottom > bounds.bottom) panel.scrollTop += Math.ceil(item.bottom - bounds.bottom);
   };
   updatePostToc();
-  window.addEventListener('scroll', updatePostToc, { passive: true });
-  window.addEventListener('resize', updatePostToc, { passive: true });
-  document.fonts.ready.then(updatePostToc);
+  window.addEventListener('scroll', () => updatePostToc(), { passive: true });
+  window.addEventListener('resize', () => updatePostToc(true));
+  document.fonts.ready.then(() => updatePostToc(true));
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.post-mobile-toc a')) {
     link.addEventListener('click', () => { const details = link.closest('details'); if (details) details.open = false; });
   }

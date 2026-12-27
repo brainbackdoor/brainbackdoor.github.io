@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import AnimatedFigure from './AnimatedFigure';
+import AnimatedFigure, { PlaybackButton } from './AnimatedFigure';
 import { useFigurePlayback } from './useFigurePlayback';
 import { TCP_TIME, tcpLabels, tcpStateAt, type FigureLanguage, type TcpScenario } from './tcp';
 import { drawTcp, readFigureColors, TCP_HEIGHT, tcpY, type FigureColors } from './tcpCanvas';
@@ -67,6 +67,7 @@ export default function TcpRecoveryFigure({ lang = 'ko', variant = 'default' }: 
         drawTcp(surface.context, surface.width, surface.dpr, elapsed, surface.scenario, lang, style.current.colors, style.current.font, height);
         surface.canvas.dataset.phase = tcpStateAt(elapsed, surface.scenario).phase;
         surface.canvas.dataset.timer = tcpStateAt(elapsed, surface.scenario).timer;
+        surface.canvas.dataset.elapsed = String(Math.round(elapsed));
       }
     } catch {
       failed.current = true;
@@ -136,7 +137,11 @@ export default function TcpRecoveryFigure({ lang = 'ko', variant = 'default' }: 
     };
   }, [playback.redraw, preview, height]);
 
-  return <AnimatedFigure containerRef={containerRef} title={preview ? labels.loss : labels.title} caption={preview ? undefined : labels.caption} running={playback.running} variant={variant}>
+  const caption = !preview && <>
+    <span>{labels.caption}</span>
+    <PlaybackButton playback={playback} title={labels.title} lang={lang} />
+  </>;
+  return <AnimatedFigure containerRef={containerRef} title={preview ? labels.loss : labels.title} caption={caption} running={playback.running} variant={variant}>
     <div className="tcp-figure__panels">
       {(preview ? ['loss'] as const : ['normal', 'loss'] as const).map(scenario => <div className="tcp-figure__panel" key={scenario} data-scenario={scenario} data-ready={ready}>
         {!preview && <div className="tcp-figure__panel-title"><span aria-hidden="true" />{labels[scenario]}</div>}

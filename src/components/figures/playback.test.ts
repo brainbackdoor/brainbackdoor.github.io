@@ -9,11 +9,12 @@ describe('figure playback clock', () => {
   });
 
   it('requires visibility, a visible document, motion permission and readiness together', () => {
-    const state = { enabled: true, visible: true, hidden: false, reducedMotion: false };
+    const state = { enabled: true, visible: true, hidden: false, reducedMotion: false, paused: false };
     expect(figureShouldRun(state)).toBe(true);
     expect(figureShouldRun({ ...state, visible: false })).toBe(false);
     expect(figureShouldRun({ ...state, hidden: true })).toBe(false);
     expect(figureShouldRun({ ...state, reducedMotion: true })).toBe(false);
     expect(figureShouldRun({ ...state, enabled: false })).toBe(false);
+    expect(figureShouldRun({ ...state, paused: true })).toBe(false);
   });
 });

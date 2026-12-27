@@ -5,6 +5,7 @@ import '../styles/global.css';
 import '../styles/astryx.css';
 import IndexLayout from '../layouts/IndexLayout.astro';
 import ArticleReturn from './ArticleReturn.astro';
+import SearchPassage from './SearchPassage.astro';
 import ReadingHeader from './ReadingHeader.astro';
 import { contact } from '../data/about';
 import { isListedCategory } from '../lib/categories';
@@ -19,7 +20,7 @@ import ImageViewer from './ImageViewer.astro';
 import { loadEntries, loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
 import { repeatsOpening } from '../lib/article-opening';
-import { nextReadings } from '../lib/reading-order';
+import { missionReading, nextReadings } from '../lib/reading-order';
 import '../styles/post-content.css';
 
 interface Props {
@@ -46,6 +47,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
   <TableOfContents slot="shortcuts" headings={headings} lang={lang} variant="shortcut" />
   <ArticleReturn slot="heading" slug={listed ? post.slug : undefined} {english} />
   <ReadingProgress />
+  {listed && !english && <SearchPassage />}
   <div class="post-page" id="post-top">
     <div class="reading-layout">
       <article class="post-article" data-pagefind-body>
@@ -63,7 +65,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
       <TableOfContents headings={headings} lang={lang} variant="desktop" />
     </div>
     <div class="post-navigation" data-pagefind-ignore>
-      <RelatedPosts posts={related} lang={lang} />
+      <RelatedPosts posts={related} lang={lang} lesson={missionReading(post, pool)} />
       <AdjacentNav prev={prev} next={next} lang={lang} />
     </div>
   </div>

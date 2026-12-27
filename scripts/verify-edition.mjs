@@ -8,6 +8,12 @@ const page = (route) => readFileSync(join(root, route, 'index.html'), 'utf8');
 const home = page('/');
 const rows = (html) => [...html.matchAll(/<a\b[^>]*\bid="post-([^"]+)"[^>]*>/g)].map((m) => m[1]);
 const publicSlugs = rows(home);
+const codeColors = new Set();
+function luminance(hex) {
+  const channels = hex.match(/../g).map(pair => parseInt(pair, 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
 assert.ok(home.includes('data-edition="home"'), 'home must present the journal');
 assert.ok(publicSlugs.length, 'the current fixture must have posts');
 assert.equal(new Set(publicSlugs).size, publicSlugs.length, 'home row IDs must be unique');
@@ -127,6 +133,23 @@ for (const slug of publicSlugs) {
   assert.ok(!detail.includes('class="post-author"') && detail.includes('href="/about/"'));
   assert.match(detail, /href="mailto:[^"]+\?subject=[^"]+"/);
   assert.ok(detail.includes('id="reading-progress"') && detail.includes('id="post-top"'));
+  // MDX can autolink a URL inside an explicit link. Browsers split it into two tab stops.
+  const content = detail.split('class="prose post-content"')[1].split('</article>')[0];
+  for (const [block] of content.matchAll(/<pre\b[^>]*>.*?<\/pre>/gs)) {
+    for (const [, color] of block.matchAll(/\bcolor:\s*#([0-9a-f]{6})\b/gi)) codeColors.add(color);
+  }
+  for (const match of content.matchAll(/<a\b[^>]*href="[^"]*"[^>]*>(.*?)<\/a>/gs)) {
+    const label = match[1].replace(/<[^>]+>/g, '').trim();
+    assert.ok(!/<a\b/.test(match[1]), slug + ' nested anchor');
+    assert.ok(label || /<img\b[^>]*alt="[^"]+"/.test(match[1]), slug + ' empty link');
+    assert.ok(!/^(?:https?:\/\/|[\da-f-]{36}\.mp4$)/i.test(label), slug + ' needs a resource name');
+  }
+}
+
+assert.ok(codeColors.size > 0, 'missing syntax highlighting');
+for (const color of codeColors) {
+  const ratio = (luminance('f7f4ec') + 0.05) / (luminance(color) + 0.05);
+  assert.ok(ratio >= 4.5, 'low code contrast #' + color + ' ' + ratio.toFixed(2));
 }
 
 // Visibility controls discovery, never the reading surface.

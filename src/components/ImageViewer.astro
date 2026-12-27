@@ -18,12 +18,15 @@ const label = en ? 'Original size' : '원본 크기';
   const viewer = document.querySelector<HTMLDialogElement>('#image-viewer');
   if (viewer?.showModal) {
     const area = viewer.querySelector<HTMLElement>('[role="region"]')!;
-    let opener: HTMLButtonElement | undefined;
+    type Preview = { id: string; x: number; y: number; top: number };
+    const previews = new Map<string, (preview: Preview) => void>();
+    let bookmark: { trigger: HTMLButtonElement; top: number } | undefined;
     viewer.addEventListener('close', () => {
       // A queued close can arrive after another image has opened.
       if (viewer.open) return;
       area.replaceChildren();
-      opener?.focus({ preventScroll: true });
+      // The browser has already left this entry when Back caused the close.
+      if (history.state?.imagePreview) history.back();
     });
     for (const image of document.querySelectorAll<HTMLImageElement>('.post-content img[data-zoom]')) {
       if (image.closest('a, button, details, .animated-figure')) continue;
@@ -35,12 +38,21 @@ const label = en ? 'Original size' : '원본 크기';
       label.textContent = viewer.dataset.action!;
       image.replaceWith(trigger);
       trigger.append(image, label);
+      const id = image.closest('figure[id]')?.id || image.src;
       trigger.addEventListener('click', event => {
-        opener = trigger;
         const point = event.detail > 0 && event.target === image;
         const rect = image.getBoundingClientRect();
         const x = point ? (event.clientX - rect.left) / rect.width : 0.5;
         const y = point ? (event.clientY - rect.top) / rect.height : 0.5;
+        const imagePreview = { id, x, y, top: trigger.getBoundingClientRect().top };
+        const state = { ...history.state, imagePreview };
+        // A second preview can open before the previous close event arrives.
+        if (history.state?.imagePreview) history.replaceState(state, '');
+        else history.pushState(state, '');
+        show(imagePreview);
+      });
+      const show = ({ x, y, top }: Preview) => {
+        bookmark = { trigger, top };
         const original = new Image();
         original.alt = image.alt;
         original.addEventListener('load', () => {
@@ -53,8 +65,32 @@ const label = en ? 'Original size' : '원본 크기';
         original.src = image.currentSrc || image.src;
         area.replaceChildren(original);
         viewer.showModal();
-      });
+      };
+      previews.set(id, show);
     }
+
+    // Only restore an image registered by this article. Forward must not push a new entry.
+    const restore = () => {
+      const preview: Preview | undefined = history.state?.imagePreview;
+      const show = preview && previews.get(preview.id);
+      if (show) {
+        if (!viewer.open) show(preview);
+        return;
+      }
+      if (!bookmark) return;
+      viewer.close();
+      const { trigger, top } = bookmark;
+      bookmark = undefined;
+      // A URL fragment can move focus and scroll *after* popstate, including on Escape.
+      requestAnimationFrame(() => {
+        if (viewer.open) return;
+        trigger.focus({ preventScroll: true });
+        window.scrollBy({ top: trigger.getBoundingClientRect().top - top, behavior: 'instant' });
+      });
+    };
+    window.addEventListener('popstate', restore);
+    window.addEventListener('pageshow', restore);
+    restore();
   }
 </script>
 

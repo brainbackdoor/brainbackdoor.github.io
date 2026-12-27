@@ -564,6 +564,54 @@ try {
             assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
           }
         }
+        if (run('margin-fit')) {
+          const margin = one('.index-margin');
+          const position = () => margin.evaluate(el => getComputedStyle(el).position);
+          for (const path of ['/', '/journal/', '/tech/', '/curricula/', '/tech/infra/']) {
+            await page.setViewportSize({width, height: 640});
+            await go(path);
+            await scroll(await page.evaluate(() => document.documentElement.scrollHeight / 2));
+            await shot('margin-' + (path.split('/').filter(Boolean).join('-') || 'home'));
+            if (width === 1280) {
+              assert.equal(await position(), 'sticky', path);
+              assert.ok(await margin.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= innerHeight;
+              }), path);
+              if (path === '/') {
+                const misses = await page.locator('.post-index a[data-number-date]').evaluateAll(async rows => {
+                  const rail = document.querySelector('.index-margin');
+                  const failures = [];
+                  for (const row of rows) {
+                    row.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }));
+                    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+                    const box = rail.getBoundingClientRect();
+                    if (box.top < 0 || box.bottom > innerHeight)
+                      failures.push([row.id, box.height]);
+                  }
+                  return failures;
+                });
+                assert.deepEqual(misses, [], 'home margin clipped after changing reading selection');
+              }
+              await margin.evaluate(el => el.style.paddingBottom = '110vh');
+              await settle();
+              assert.equal(await position(), 'static', 'oversize ' + path);
+              await margin.evaluate(el => el.style.removeProperty('padding-bottom'));
+              await settle();
+              assert.equal(await position(), 'sticky', 'restored ' + path);
+            } else if (width <= 760) {
+              assert.equal(await position(), 'static', path);
+            }
+            await page.setViewportSize({width, height});
+            await settle();
+            if (width <= 760) {
+              const poster = path === '/' || path === '/journal/';
+              assert.equal(await position(), poster ? 'sticky' : 'static', 'portrait ' + path);
+            } else if (width === 1280) {
+              assert.equal(await position(), 'sticky', 'regular ' + path);
+            }
+          }
+        }
         if (run('course-flow')) {
           const follow = async (link, href) => {
             await Promise.all([

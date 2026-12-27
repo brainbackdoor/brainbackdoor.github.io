@@ -1,8 +1,31 @@
 import { editionFigures, figureForm, formatCount } from '../lib/edition';
 
+// In two columns a short window can still fit the entire guide. Leave mobile
+// and the script-free fallback to CSS, including the collapsing date poster.
+function fitCatalogMargin() {
+  const margin = document.querySelector<HTMLElement>(
+    ':is([data-edition="home"], [data-edition="journal"], [data-edition="tech"], [data-edition="curricula"]) .index-margin',
+  );
+  if (!margin || !('ResizeObserver' in window)) return;
+  const desktop = matchMedia('(min-width: 761px)');
+  const measure = () => {
+    if (!desktop.matches) {
+      margin.style.removeProperty('position');
+      return;
+    }
+    const inset = parseFloat(getComputedStyle(margin).top);
+    const fits = margin.getBoundingClientRect().height + 2 * inset <= innerHeight;
+    margin.style.position = fits ? 'sticky' : 'static';
+  };
+  new ResizeObserver(measure).observe(margin, { box: 'border-box' });
+  window.addEventListener('resize', measure);
+  measure();
+}
+
 /** The links own the date. Only changed paths in the decorative print move. */
 export function installEdition() {
   installDateTransition();
+  fitCatalogMargin();
   const target = document.querySelector<HTMLElement>('[data-poster]');
   if (!target) return;
   const poster = target;

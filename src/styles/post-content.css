@@ -70,6 +70,24 @@
 .post-content iframe, .post-content video, .post-content audio { display: block; max-width: 100%; margin: 24px 0; }
 .post-content iframe { width: 100%; border: 1px solid var(--color-border); border-radius: 6px; }
 .post-content .notion-video iframe { aspect-ratio: 16 / 9; height: auto; }
+/* 캡처에서 발췌한 짧은 숫자 열은 원본과 나란히 대조할 수 있게 폭을 맞춘다. */
+.post-content .numeric-table {
+  display: table;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.post-content .numeric-table caption {
+  margin-bottom: 8px;
+  color: var(--color-ink-muted);
+  text-align: left;
+}
+.post-content .numeric-table :is(th, td) {
+  min-width: 0;
+  padding: 9px 8px;
+}
+.post-content .numeric-table :is(th, td):not(:first-child) { text-align: right; }
+.post-content .numeric-table th[scope="row"] { font-weight: 500; }
+
 @media (max-width: 1100px) {
   .post-page .reading-layout { grid-template-columns: minmax(0, 1fr); }
   .post-page .post-article { max-width: 650px; }

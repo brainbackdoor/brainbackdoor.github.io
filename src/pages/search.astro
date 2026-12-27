@@ -40,7 +40,26 @@ const posts = await loadPosts('ko');
   #clear-search { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); }
   .search-summary { padding: 20px 0; border-top: 2px solid var(--ink); }
   #search-status { width: fit-content; overflow-wrap: anywhere; font-weight: 530; margin: 0; }
-  #search-results :global(.post-index a) { row-gap: 7px; }
+  #search-results :global(.post-index li:has(.search-passage) a:first-child) {
+    padding-bottom: 5px;
+    min-height: 44px;
+  }
+  #search-results :global(.post-index .search-passage) {
+    display: block;
+    padding: 2px 0 13px;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  #search-results :global(.search-passage small::after) {
+    content: ' ↓';
+    color: var(--accent);
+    white-space: pre;
+  }
+  #search-results :global(.search-passage:is(:hover, :focus-visible) small) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+  }
   #search-results :global(small) {
     grid-column: 1 / -1;
     color: var(--muted);
@@ -68,6 +87,7 @@ const posts = await loadPosts('ko');
 
 <script>
   import { searchExcerpts, type SearchHit } from '../lib/search-excerpt';
+  import { passageHint } from '../lib/search-passage';
   import { displayCount } from '../scripts/edition';
 
   const field = document.querySelector<HTMLInputElement>('#query')!;
@@ -177,7 +197,17 @@ const posts = await loadPosts('ko');
             excerpt.append(mark);
           } else excerpt.append(text);
         });
-        matchedRows[i].querySelector('a')!.append(excerpt);
+        const title = matchedRows[i].querySelector('a')!;
+        const hint = passageHint(words);
+        const href = new URL(title.href);
+        href.searchParams.set('passage', hint);
+        const link = document.createElement('a');
+        link.href = href.href;
+        link.id = 'excerpt-' + title.id.slice('post-'.length);
+        link.className = 'search-passage';
+        link.setAttribute('aria-label', '이 구절부터 읽기 · ' + excerpt.textContent);
+        link.append(excerpt);
+        title.after(link);
       }
       list?.replaceChildren(...matchedRows);
       results.hidden = matches.size === 0;

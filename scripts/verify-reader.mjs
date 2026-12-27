@@ -646,7 +646,8 @@ try {
             await settle();
           };
           await search('TCP');
-          const rows = page.locator('#search-results li a');
+          const rows = page.locator('#search-results li a[id^="post-"]');
+          const highlights = page.locator('#search-results li small mark');
           const rank = await page.evaluate(async () => {
             const api = await import('/pagefind/pagefind.js');
             return Promise.all(
@@ -661,7 +662,7 @@ try {
             rank,
           );
           assert.ok(
-            (await rows.locator('small mark').count()) >= 3,
+            (await highlights.count()) >= 3,
             'missing Pagefind body matches',
           );
           assert.match(await one('#search-results small mark').innerText(), /^TCP$/i);
@@ -675,12 +676,12 @@ try {
           assert.equal(await rows.count(), rank.length);
           await search('SpringCamp');
           assert.equal(await rows.count(), 1);
-          assert.equal(await rows.locator('mark').count(), 0, 'title-only match');
+          assert.equal(await highlights.count(), 0, 'title-only match');
           await search('톰캣');
-          assert.ok((await rows.locator('mark').count()) > 0);
+          assert.ok((await highlights.count()) > 0);
           await search('qzwtivl'.repeat(40));
           assert.equal(
-            await rows.locator('mark').count(),
+            await highlights.count(),
             0,
             'partial index tokens are not literal matches',
           );

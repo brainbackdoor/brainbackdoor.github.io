@@ -18,7 +18,8 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const field = page.locator('#query');
-    const rows = page.locator('#search-results li a');
+    const rows = page.locator('#search-results li a[id^=post-]');
+    const snippets = page.locator('#search-results li small');
     const status = page.locator('#search-status');
     const clear = page.locator('#clear-search');
     const click = (el) => mobile ? el.tap() : el.click();
@@ -51,7 +52,7 @@ try {
       assert.ok(await clear.isHidden());
       assert.ok(await page.locator('#result-count').isHidden());
       assert.ok(await page.locator('#search-alternative').isHidden());
-      assert.equal(await rows.locator('small').count(), 0);
+      assert.equal(await snippets.count(), 0);
       assert.deepEqual(await links(), original);
     }
 
@@ -87,7 +88,7 @@ try {
     await chosen.press('Enter');
     await page.locator('[data-reading-return]').first().press('Enter');
     await ready();
-    await page.waitForFunction(() => document.activeElement === document.querySelectorAll('#search-results li a')[3]);
+    await page.waitForFunction(() => document.activeElement === document.querySelectorAll('#search-results li a[id^=post-]')[3]);
     assert.equal(await field.inputValue(), 'TCP');
     await field.fill('교육');
     assert.equal(await status.innerText(), applied);
@@ -105,10 +106,46 @@ try {
     await expectReset();
 
     await submit('TCP 성능');
-    const excerpts = (await rows.locator('small').allTextContents()).slice(0, 3);
+    const excerpts = (await snippets.allTextContents()).slice(0, 3);
     assert.equal(new Set(excerpts).size, 3);
     assert.ok(excerpts.every(text => text.includes('TCP') && !text.includes('완벽가이드')));
     await shot('distinct');
+
+    const variable = 'innodb_buffer_pool_size';
+    await submit(variable);
+    const passage = page.locator('#search-results li a[id^=excerpt-]');
+    assert.equal(await rows.count(), 1);
+    assert.equal(await passage.count(), 1);
+    const activate = (el) => mobile ? el.tap() : el.press('Enter');
+    await activate(rows.first());
+    await page.locator('.article-head').waitFor();
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    await page.goBack();
+    await ready();
+    const destination = await passage.getAttribute('href');
+    await activate(passage);
+    await page.locator('.post-content').waitFor();
+    await page.waitForFunction(() => CSS.highlights.has('search-passage'));
+    const hit = page.locator('.post-content p').filter({ hasText: variable });
+    const top = (await hit.boundingBox()).y;
+    assert.ok(top > 0 && top < height * .75, 'excerpt visible in article');
+    assert.ok(await page.evaluate((q) => [...CSS.highlights.get('search-passage')][0].toString().includes(q), variable));
+    await shot('passage');
+    await page.goBack();
+    await ready();
+    if (!mobile) await page.waitForFunction(() => document.activeElement.id.startsWith('excerpt-'));
+    assert.equal(await field.inputValue(), variable);
+    await activate(passage);
+    await page.waitForFunction(() => CSS.highlights.has('search-passage'));
+    await activate(page.locator('[data-reading-return]').first());
+    await ready();
+    assert.equal(await field.inputValue(), variable);
+    if (!mobile) await page.waitForFunction(() => document.activeElement.id.startsWith('excerpt-'));
+    const stale = new URL(destination, search);
+    stale.searchParams.set('passage', 'missing-passage-example');
+    await page.goto(stale.href);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => scrollY), 0);
     for (const [slug, duplicate] of [
       ['623ea5b7-3623-4843-9926-8b29e76b9b71', true],
       ['7b4ef2a7-32e3-4b8e-b243-ec88a5e38708', true],

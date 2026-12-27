@@ -138,7 +138,8 @@ export function catalogReturn(params: URLSearchParams, slug: string) {
   const q = params.get('q');
   if (from === 'search' && q) filters.set('q', q);
   const query = filters.toString();
-  const anchor = route.anchor + encodeURIComponent(slug);
+  const prefix = from === 'search' && q && params.get('passage') ? 'excerpt-' : route.anchor;
+  const anchor = prefix + encodeURIComponent(slug);
   return {
     href: route.path + (query ? '?' + query : '') + '#' + anchor,
     label: route.label,

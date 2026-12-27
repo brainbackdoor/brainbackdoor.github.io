@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import { passageHint, locatePassage } from './search-passage';
 import { searchExcerpt, searchExcerpts } from './search-excerpt';
 
 it('uses the first body location and stops at the sentence boundary', () => {
@@ -41,4 +42,29 @@ it('distinguishes articles with the same preamble, preserving order and avoiding
   }));
   const snippets = searchExcerpts(hits, 'TCP 성능').map(parts => parts.map(p => p.text).join(''));
   expect(snippets).toEqual(['TCP 성능 설명.', 'TCP 복구.', 'TCP 연결.', '웹 성능 책입니다.', '']);
+});
+
+
+it('uses the excerpt text near the highlighted word without the truncation marks', () => {
+  const hint = passageHint([
+    { text: '… 앞 문장 ', match: false }, { text: 'TCP', match: true },
+    { text: ' 성능을 살핀다. …', match: false },
+  ]);
+  expect(hint).toBe('앞 문장 TCP 성능을 살핀다.');
+  expect(locatePassage(['TCP', '앞 문장\nTCP 성능을 살핀다. 다른 글'], hint))
+    .toEqual({ block: 1, start: 0, end: '앞 문장\nTCP 성능을 살핀다.'.length });
+  expect(passageHint([{ text: '제목', match: false }])).toBe('');
+});
+
+it('does not guess a destination for repeated or missing text', () => {
+  expect(locatePassage(['TCP TCP'], 'TCP')).toBeUndefined();
+  expect(locatePassage(['TCP의', 'TCP는'], 'TCP')).toBeUndefined();
+  expect(locatePassage(['다른 말'], 'TCP')).toBeUndefined();
+  expect(locatePassage(['TCP'], '')).toBeUndefined();
+});
+it('keeps the whole Korean sentence on arrival even when a snippet ends mid-word', () => {
+  const sentence = '변수 innodb_buffer_pool_size의 설정을 확인합니다.';
+  const block = '첫 문장. ' + sentence + ' 다음 문장.';
+  const hit = locatePassage([block], 'innodb_buffer_pool_size의 설정을 확');
+  expect(block.slice(hit?.start, hit?.end)).toBe(sentence);
 });

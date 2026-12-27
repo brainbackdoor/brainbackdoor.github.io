@@ -126,7 +126,7 @@ describe('B05 DB, SQL and Spark figures without hydration', () => {
     ['D01', 'binlog.000002', '비동기 복제(기본)'], ['D02', 'RoutingDataSource', '2회차: B · 적용 후'], ['D04', 'WHERE id BETWEEN 11000 AND 11009', '같은 10행'],
     ['D05', '보조 인덱스 (age, id)', '테이블 접근 0회'], ['D06', 'Chef Anton\'s Gumbo Mix', '키 2에서 멈춤'], ['D07', 'LIMIT 150,10', '바깥 ORDER BY'],
     ['D08', 'Global Buffer', 'Too many connections'], ['D09', 'Camembert Pierrot', '122199.74'], ['S01', 'Low-level APIs', 'Kubernetes'],
-    ['S02', 'Partition 2', '3 + 3 = 6'], ['S04', 'Education#18 AS education#238', '원문 출력 없음'], ['S05', '건넌 행 8', '건넌 행 5'],
+    ['S02', 'Partition 2', '3 + 3 = 6'], ['S04', 'Education#18 AS education#238', '물리 실행 계획'], ['S05', '건넌 행 8', '건넌 행 5'],
     ['S06', 'executor 메모리', 'lineage'],
   ] as const;
   test.each(cases)('%s keeps its completed scene, static steps and source anchor', (figureId, a, b) => {

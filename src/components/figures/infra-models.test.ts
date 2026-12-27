@@ -243,3 +243,11 @@ describe('B06 review fixes keep each static step and source text honest', () => 
     for (const w of [650, 259]) { const f = said(infraRenderers.O02(w, info('O02').final)); for (const s of ['med 6.92', 'p90 8.44', 'logged in successfully', 'retrieved member']) expect(f, `${w} ${s}`).toContain(s); }
   });
 });
+
+it('부하 도해는 편집 메모 대신 테스트 목적과 계산식을 보여 준다', () => {
+  const stress = info('O06').notes[2];
+  const target = info('O07').notes[0];
+  expect(stress).toMatch(/한계.*오류/);
+  expect(target).toContain('86,400');
+  expect([stress, target].join(' ')).not.toContain('원문');
+});

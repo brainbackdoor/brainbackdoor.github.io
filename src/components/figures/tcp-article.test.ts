@@ -18,3 +18,18 @@ it('keeps the zoomable capture and transcribes only its four highlighted rows in
     ['서버 통신', '6', '0.982983'],
   ]);
 });
+
+const recoveryArticle = readFileSync('src/content/posts/ko/tcp-error-recovery.mdx', 'utf8');
+
+it('keeps the packet-loss overview distinct from the Reno timeout example', () => {
+  expect(recoveryArticle).toMatch(/62238d22-[^"]+\.png"[^>]*>\s*<figcaption>[^<]*손실[^<]*160[^<]*80[^<]*<\/figcaption>/);
+  expect(recoveryArticle).toMatch(/<p>[^<]*Reno[^<]*10 SMSS[^<]*RTO[^<]*5 SMSS[^<]*1 SMSS[^<]*<\/p>\s*<LessonFigure figureId="N05"/);
+});
+
+it('uses the narrow time axis for both TCP performance figures and keeps all six recovery figures', () => {
+  const ids = (article: string) => [...article.matchAll(/<LessonFigure figureId="([^"]+)"[^>]*>/g)];
+  const performance = ids(performanceArticle);
+  expect(performance.map(m => m[1])).toEqual(['N09', 'N11']);
+  for (const [component] of performance) expect(component).toContain('compact');
+  expect(ids(recoveryArticle).map(m => m[1])).toEqual(['N04', 'N03', 'N07', 'N05', 'N06', 'N08']);
+});

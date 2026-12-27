@@ -227,26 +227,27 @@ function bbrV2(w: number, t: number): LessonFrame {
 }
 
 /* ---------- N09 Nagle: 두 번째 작은 쓰기가 송신 측에 머무는 구간 ---------- */
-function nagleV2(w: number, t: number): LessonFrame {
-  const g = draw(), s = state('N09', t), { cols, pw } = twoUp(w), k = 0.072, t0 = 800, t1 = 5500, A = nagleAckTiming;
+function nagleV2(w: number, t: number, compact = false): LessonFrame {
+  const g = draw(), s = state('N09', t), { cols, pw } = twoUp(w), k = compact ? 0.056 : 0.072, t0 = 800, t1 = 5500, A = nagleAckTiming;
+  const panelGap = compact ? 28 : 40, resultGap = compact ? 22 : 26;
   let bottom = 0;
   for (let i = 0; i < 2; i++) {
-    const nodelay = i === 1, x = cols === 2 ? i * (pw + 28) : 0, y0 = cols === 2 ? 0 : i * (bottom + 40);
+    const nodelay = i === 1, x = cols === 2 ? i * (pw + 28) : 0, y0 = cols === 2 ? 0 : i * (bottom + panelGap);
     g.text(x, y0 + 14, nodelay ? 'TCP_NODELAY=1' : 'Nagle on', { size: 13, weight: 600, mono: true });
     const geo = seq(g, t, {
       x, y: y0 + 30, w: pw, t0, t1, k, lanes: ['송신', '수신'],
       msgs: [{ a: 1100, b: 1700, from: 0, label: '작은 쓰기 A', tone: 'blue' }, { a: A.sentAt, b: A.receivedAt, from: 1, label: '확인 ACK', tone: 'green' }, nodelay ? { a: 2500, b: 3100, from: 0, label: '작은 쓰기 B', tone: 'blue' } : { a: A.receivedAt, b: 5200, from: 0, label: '작은 쓰기 B', tone: 'blue' }],
-      holds: [...(nodelay ? [] : [{ lane: 0 as const, a: 2500, b: A.receivedAt, label: 'B 보관 · ACK 대기', tone: 'orange' as const }]), { lane: 1, a: 1700, b: A.sentAt, label: 'delayed ACK', tone: 'muted' }],
+      holds: [...(nodelay ? [] : [{ lane: 0 as const, a: 2500, b: A.receivedAt, label: 'B 보관 · ACK 대기', tone: 'orange' as const }]), { lane: 1, a: 1700, b: A.sentAt, label: 'delayed ACK', tone: 'muted', ...(compact ? { labelAt: 2350 } : {}) }],
     });
     // 앱의 두 번째 write 시각: 두 패널 모두 2500
     if (t >= 2500) { const a = appear(t, 2500); g.circle(geo.ax, geo.Y(2500), 4, { fill: C.ink, alpha: a }); }
     cursor(g, geo, t, t0, t1);
     const st = nodelay ? s.nodelay : s.nagle;
-    if (t >= 2500) g.text(x, geo.bottom + 26, `B: ${st.secondSent ? '전송' : 'ACK 대기'}`, { size: 12, weight: 600, color: st.secondSent ? C.blueText : C.orangeText });
-    bottom = Math.max(bottom, geo.bottom + 26 - y0);
-    if (cols === 1 && i === 0) g.line(0, geo.bottom + 46, w, geo.bottom + 46, { stroke: C.grid, lw: 1 });
+    if (t >= 2500) g.text(x, geo.bottom + resultGap, `B: ${st.secondSent ? '전송' : 'ACK 대기'}`, { size: 12, weight: 600, color: st.secondSent ? C.blueText : C.orangeText });
+    bottom = Math.max(bottom, geo.bottom + resultGap - y0);
+    if (cols === 1 && i === 0) g.line(0, geo.bottom + resultGap + panelGap / 2, w, geo.bottom + resultGap + panelGap / 2, { stroke: C.grid, lw: 1 });
   }
-  const y = (cols === 2 ? bottom : bottom * 2 + 40) + 30;
+  const y = (cols === 2 ? bottom : bottom * 2 + panelGap) + (compact ? 24 : 30);
   g.circle(4, y - 4, 4, { fill: C.ink });
   g.text(14, y, '두 번째 write · 동시', { size: 12, color: C.muted });
   return frame(g, y + 10, s.phase);
@@ -274,16 +275,16 @@ function closeV2(w: number, t: number): LessonFrame {
 }
 
 /* ---------- N11 HOL: 누락된 2번 뒤에서 3·4번이 기다리는 수신 버퍼 ---------- */
-function holV2(w: number, t: number): LessonFrame {
+function holV2(w: number, t: number, compact = false): LessonFrame {
   const g = draw(), s = state('N11', t);
   const geo = seq(g, t, {
-    x: 0, y: 0, w, t0: 800, t1: 7000, k: 0.062, lanes: ['송신', '수신'],
+    x: 0, y: 0, w, t0: 800, t1: 7000, k: compact ? 0.052 : 0.062, lanes: ['송신', '수신'],
     msgs: [{ a: 1100, b: 1700, from: 0, label: 'DATA 1', tone: 'blue' }, { a: 1900, b: 2500, from: 0, label: 'DATA 2', tone: 'red', loss: true }, { a: 2700, b: 3300, from: 0, label: 'DATA 3', tone: 'blue' }, { a: 3600, b: 4200, from: 0, label: 'DATA 4', tone: 'blue' }, { a: 6100, b: 6700, from: 0, label: 'DATA 2 재전송', tone: 'blue' }],
-    holds: [{ lane: 1, a: 3300, b: 6700, label: '2 누락 · 대기', tone: 'orange' }],
+    holds: [{ lane: 1, a: 3300, b: 6700, label: '2 누락 · 대기', tone: 'orange', ...(compact ? { labelAt: 5000 } : {}) }],
   });
   cursor(g, geo, t, 800, 7000);
   // 수신 버퍼 칸과 앱: 바이트 순서대로만 앱에 넘긴다
-  const y = geo.bottom + 40, appW = w >= 400 ? 92 : 64, slotW = (w - appW - 40) / 4;
+  const y = geo.bottom + (compact ? 32 : 40), appW = w >= 400 ? 92 : 64, slotW = (w - appW - 40) / 4;
   g.text(0, y - 12, '수신 버퍼 (바이트 순서)', { size: 12, weight: 600 });
   [1, 2, 3, 4].forEach((n, i) => {
     const x = i * slotW, wait = s.buffer.includes(n), done = s.delivered.includes(n), missing = n === 2 && t >= 2500 && !done;
@@ -299,8 +300,8 @@ function holV2(w: number, t: number): LessonFrame {
   g.rect(ax, y - 4, appW, 42, { r: 8, fill: s.delivered.length ? C.greenTint : C.paper, stroke: s.delivered.length ? C.green : C.line, lw: 1.3 });
   g.text(ax + appW / 2, y + 22, '앱', { size: 12, weight: 600, align: 'center', color: s.delivered.length ? C.greenText : C.muted });
   arrow(g, { x: 4 * slotW + 2, y: y + 17 }, { x: ax - 6, y: y + 17 }, { stroke: s.delivered.length ? C.green : C.line, lw: 1.4 });
-  g.text(0, y + 66, `앱 전달: ${s.delivered.join(' → ') || '없음'}`, { size: 12, weight: 600, color: C.greenText });
-  return frame(g, y + 76, s.phase);
+  g.text(0, y + (compact ? 60 : 66), `앱 전달: ${s.delivered.join(' → ') || '없음'}`, { size: 12, weight: 600, color: C.greenText });
+  return frame(g, y + (compact ? 70 : 76), s.phase);
 }
 
 /* ---------- N12 keepalive: idle·interval·마지막 대기를 같은 시간 눈금에 ---------- */
@@ -551,3 +552,9 @@ function statusV2(w: number, t: number): LessonFrame {
 }
 
 export const networkRenderers: Record<NetworkFigureId, (width: number, elapsed: number) => LessonFrame> = { N02: bdpV2, N04: handshakeV2, N05: congestionV2, N06: retransmitV2, N07: layersV2, N08: bbrV2, N09: nagleV2, N10: closeV2, N11: holV2, N12: keepaliveV2, N13: reuseV2, W01: waterfallV2, W02: gzipV2, W04: etagV2, W05: streamsV2, W06: statusV2 };
+
+// 좁은 본문의 두 도해에서만 시간축 간격을 줄인다. 재생 모델·메시지 시점·글자 크기는 기본 렌더와 공유한다.
+export const compactNetworkRenderers = {
+  N09: (width: number, elapsed: number) => nagleV2(width, elapsed, twoUp(width).cols === 1),
+  N11: (width: number, elapsed: number) => holV2(width, elapsed, twoUp(width).cols === 1),
+};

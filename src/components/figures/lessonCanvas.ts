@@ -176,7 +176,7 @@ export function host(g: G, cx: number, y: number, name: string, o: Opt = {}) {
 
 /* ---------- 시간 비례 시퀀스: 보낸 시각과 도착 시각을 그대로 기울기로 그린다 ---------- */
 export type Msg = { a: number; b: number; from: 0 | 1; label: string; tone: Tone; loss?: boolean };
-export type Hold = { lane: 0 | 1; a: number; b: number; label: string; tone: Tone | 'muted'; restartAt?: number };
+export type Hold = { lane: 0 | 1; a: number; b: number; label: string; tone: Tone | 'muted'; restartAt?: number; labelAt?: number };
 export type LaneState = readonly [number, string, Tone | 'muted' | 'ink'];
 export interface SeqSpec {
   x: number; y: number; w: number; t0: number; t1: number; k: number;
@@ -222,7 +222,8 @@ export function seq(g: G, t: number, sp: SeqSpec): SeqGeo {
       late.push(() => rows.forEach((r, i) => g.text(ox, y1 + 12 + i * 14, r, { size: 11, align: h.lane ? 'left' : 'right', color: txt, cont: i > 0 })));
     } else {
       // 안쪽: 끝점 상태 라벨과 겹치지 않게 구간 시작에서 30px 아래부터
-      const yl = Math.max((y1 + y2) / 2 + 4, y1 + 32);
+      // 좁은 읽기 지면에서는 라벨만 고정 시각에 둔다. 대기 막대와 재생 시각은 그대로다.
+      const yl = h.labelAt === undefined ? Math.max((y1 + y2) / 2 + 4, y1 + 32) : Y(h.labelAt);
       late.push(() => label(g, h.lane ? lx - 9 : lx + 9, yl, h.label, { size: 11, align: h.lane ? 'right' : 'left', color: txt }));
     }
   });

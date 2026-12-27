@@ -8,7 +8,8 @@ export function figureShouldRun(state: {
   visible: boolean;
   hidden: boolean;
   reducedMotion: boolean;
+  paused: boolean;
   enabled: boolean;
 }): boolean {
-  return state.enabled && state.visible && !state.hidden && !state.reducedMotion;
+  return state.enabled && state.visible && !state.hidden && !state.reducedMotion && !state.paused;
 }

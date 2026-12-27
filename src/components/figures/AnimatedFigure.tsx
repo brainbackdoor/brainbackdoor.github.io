@@ -1,15 +1,29 @@
 import { useId, type ReactNode, type RefObject } from 'react';
+import type { useFigurePlayback } from './useFigurePlayback';
 import './figures.css';
 
 interface Props {
   containerRef: RefObject<HTMLElement | null>;
   title: string;
-  caption?: string;
+  caption?: ReactNode;
   children: ReactNode;
   running: boolean;
   variant?: 'default' | 'preview';
   figureId?: string;
   sourceBlockId?: string;
+}
+
+interface PlaybackButtonProps {
+  playback: ReturnType<typeof useFigurePlayback>;
+  title: string;
+  lang?: 'ko' | 'en';
+}
+
+export function PlaybackButton({ playback, title, lang = 'ko' }: PlaybackButtonProps) {
+  if (!playback.toggle) return null;
+  const label = lang === 'en' ? (playback.paused ? 'Resume' : 'Pause') : (playback.paused ? '계속' : '멈춤');
+  return <button type="button" className="figure-playback" aria-label={label + ' · ' + title}
+    onClick={playback.toggle}>{label}</button>;
 }
 
 export default function AnimatedFigure({ containerRef, title, caption, children, running, variant = 'default', figureId, sourceBlockId }: Props) {

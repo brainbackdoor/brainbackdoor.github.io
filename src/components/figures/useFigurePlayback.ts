@@ -16,8 +16,14 @@ export function useFigurePlayback({ containerRef, durationMs, finalElapsedMs, en
   const render = useRef(onFrame);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => { render.current = onFrame; }, [onFrame]);
+
+  // Reducing motion temporarily shows the final scene without losing a paused position.
+  const redraw = useCallback(() => {
+    render.current(previousMotion.current ? finalElapsedMs : elapsed.current);
+  }, [finalElapsedMs]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -30,17 +36,16 @@ export function useFigurePlayback({ containerRef, durationMs, finalElapsedMs, en
     let disposed = false;
     setRunning(false);
 
-    function draw() { render.current(elapsed.current); }
     function tick(now: number) {
       if (!active || disposed) return;
       if (lastTime !== null) elapsed.current = advanceFigureTime(elapsed.current, now - lastTime, durationMs);
       lastTime = now;
-      draw();
+      redraw();
       if (active && !disposed) frameId = requestAnimationFrame(tick);
     }
     function sync() {
       if (disposed) return;
-      const next = figureShouldRun({ visible, hidden: document.hidden, reducedMotion: motion.matches, enabled });
+      const next = figureShouldRun({ visible, hidden: document.hidden, reducedMotion: motion.matches, enabled, paused });
       if (active !== next) {
         active = next;
         lastTime = null;
@@ -48,11 +53,10 @@ export function useFigurePlayback({ containerRef, durationMs, finalElapsedMs, en
         else cancelAnimationFrame(frameId);
         setRunning(active);
       }
-      draw();
+      redraw();
     }
     function changeMotion() {
-      if (motion.matches) elapsed.current = finalElapsedMs;
-      else if (previousMotion.current === true) elapsed.current = 0;
+      if (!motion.matches && previousMotion.current && !paused) elapsed.current = 0;
       previousMotion.current = motion.matches;
       setReducedMotion(motion.matches);
       sync();
@@ -72,8 +76,10 @@ export function useFigurePlayback({ containerRef, durationMs, finalElapsedMs, en
       document.removeEventListener('visibilitychange', sync);
       motion.removeEventListener('change', changeMotion);
     };
-  }, [containerRef, durationMs, finalElapsedMs, enabled]);
+  }, [containerRef, durationMs, redraw, enabled, paused]);
 
-  const redraw = useCallback(() => render.current(elapsed.current), []);
-  return { reducedMotion, running, redraw };
+  return {
+    reducedMotion, running, redraw, paused,
+    toggle: enabled && !reducedMotion ? () => setPaused(value => !value) : undefined,
+  };
 }

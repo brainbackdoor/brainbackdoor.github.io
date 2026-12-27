@@ -48,8 +48,17 @@
 .lesson-static--narrow{display:none}
 .lesson-plot[data-ready="true"] canvas{visibility:visible}
 .animated-figure .lesson-plot[data-ready="true"]>.lesson-static{display:none}
-.animated-figure .lesson-steps{margin:2px 0 0;font-size:12px}
-.animated-figure .lesson-steps>summary{box-sizing:border-box;min-height:32px;cursor:pointer;padding:4px 0;line-height:24px;color:var(--color-figure-muted)}
+.animated-figure > figcaption { display:flex; gap:12px; align-items:center; justify-content:space-between; min-height:40px; }
+.lesson-controls { display:grid; grid-template-columns:minmax(0, 1fr); margin-top:2px; }
+.lesson-controls > * { grid-area:1 / 1; }
+.animated-figure .lesson-steps { min-width:0; font-size:12px; }
+.animated-figure .lesson-steps>summary { box-sizing:border-box; width:fit-content; min-height:40px; cursor:pointer; padding:8px 8px 8px 0; line-height:24px; color:var(--color-figure-muted); }
+.figure-playback {
+  place-self:start end; min-height:40px; min-width:44px; flex-shrink:0;
+  font:inherit; font-size:13px; font-weight:580; color:var(--color-accent);
+  cursor:pointer; text-underline-offset:3px;
+}
+.figure-playback:is(:hover, :focus-visible) { text-decoration:underline; }
 .animated-figure .lesson-step{margin:0 0 16px;padding-top:8px}
 .animated-figure .lesson-step:last-child{margin-bottom:0}
 .animated-figure .lesson-step>p{font-size:12px;line-height:1.8;color:var(--color-figure-muted);margin:0 0 8px;overflow-wrap:anywhere}
@@ -70,7 +79,7 @@
 @media print{
   .lesson-plot canvas{display:none}
   .lesson-plot[data-ready="true"] .lesson-static--wide{display:block}
-  .lesson-steps{display:none}
+  .lesson-steps,.figure-playback{display:none}
   .lesson-plot{height:var(--lesson-wide-height)}
   .lesson-plot .lesson-static--narrow{display:none!important}
   .lesson-plot .lesson-static--wide{display:block!important}

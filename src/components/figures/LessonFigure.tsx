@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import AnimatedFigure from './AnimatedFigure';
+import AnimatedFigure, { PlaybackButton } from './AnimatedFigure';
 import { useFigurePlayback } from './useFigurePlayback';
 import { lessonInfo, type FigureId } from './lesson-models';
 import { networkInfo, type NetworkFigureId } from './network-models';
@@ -134,12 +134,15 @@ export default function LessonFigure({ figureId, sourceBlockId, compact = false 
       <canvas ref={canvasRef} aria-hidden="true" />
     </div>
     <p className="sr-only" hidden={!ready||playback.reducedMotion}>완료 장면 설명. {info.notes[2]}</p>
-    <details className={`lesson-steps lesson-layout--${figureId}`}>
-      <summary>과정 보기</summary>
-      {info.steps.map((elapsed,i)=><div className="lesson-step" key={elapsed}>
-        <p>{i+1}. {info.notes[i]}</p>
-        <div className="lesson-step-plot" style={{'--lesson-wide-height':`${renderer(width||wideWidth,elapsed).height}px`,'--lesson-narrow-height':`${renderer(width||narrowWidth,elapsed).height}px`} as CSSProperties}>{staticPair(elapsed,`${info.title} · ${i+1}`)}</div>
-      </div>)}
-    </details>
+    <div className="lesson-controls">
+      <details className={`lesson-steps lesson-layout--${figureId}`}>
+        <summary>과정 보기</summary>
+        {info.steps.map((elapsed,i)=><div className="lesson-step" key={elapsed}>
+          <p>{i+1}. {info.notes[i]}</p>
+          <div className="lesson-step-plot" style={{'--lesson-wide-height':`${renderer(width||wideWidth,elapsed).height}px`,'--lesson-narrow-height':`${renderer(width||narrowWidth,elapsed).height}px`} as CSSProperties}>{staticPair(elapsed,`${info.title} · ${i+1}`)}</div>
+        </div>)}
+      </details>
+      <PlaybackButton playback={playback} title={info.title} />
+    </div>
   </AnimatedFigure>;
 }

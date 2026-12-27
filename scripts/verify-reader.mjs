@@ -77,6 +77,52 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('playback')) {
+          await go('/posts/tcp-error-recovery/');
+          const activate = target => touch ? target.tap() : target.press('Enter');
+          for (const [selector, name] of [['.animated-figure', 'tcp'], ['[data-figure-id]', 'lesson']]) {
+            const figure = one(selector);
+            const canvas = figure.locator('canvas').first();
+            const toggle = figure.locator('button');
+            const reveal = () => figure.evaluate(e => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+            const time = () => canvas.getAttribute('data-elapsed');
+            await reveal();
+            await page.waitForFunction(s => !document.querySelector(s).closest('astro-island')?.hasAttribute('ssr'), selector);
+            if (reduced) {
+              assert.equal(await toggle.count(), 0);
+              assert.equal(await figure.getAttribute('data-playing'), 'false');
+              continue;
+            }
+            await page.waitForFunction(s => document.querySelector(s).dataset.playing === 'true', selector);
+            assert.equal(await toggle.count(), 1, name + ' has one pause control');
+            assert.equal(await toggle.innerText(), '멈춤');
+            await page.waitForFunction(s => Number(document.querySelector(s + ' canvas').dataset.elapsed) > 1350, selector);
+            await activate(toggle);
+            await settle();
+            assert.equal(await toggle.innerText(), '계속');
+            assert.equal(await figure.getAttribute('data-playing'), 'false');
+            const paused = await time();
+            await shot(name + '-paused');
+            await page.setViewportSize({width: width - 30, height});
+            await settle();
+            await page.setViewportSize({width, height});
+            await scroll(1e6);
+            await reveal();
+            await settle();
+            assert.equal(await time(), paused);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await toggle.waitFor({state: 'hidden'});
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await toggle.waitFor();
+            assert.equal(await time(), paused);
+            assert.equal(await toggle.innerText(), '계속');
+            await activate(toggle);
+            await page.waitForFunction(([s, t]) => document.querySelector(s).dataset.playing === 'true'
+              && Number(document.querySelector(s + ' canvas').dataset.elapsed) > Number(t), [selector, paused]);
+            await scroll(1e6);
+            await page.waitForFunction(s => document.querySelector(s).dataset.playing === 'false', selector);
+          }
+        }
         if (run('link-names')) {
           await go('/posts/f67aa01c-218b-4ada-8dcd-82ab9cce4b9c/');
           const kotlin = one('.post-content a[href$="#function-formatting"]');

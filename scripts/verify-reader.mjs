@@ -77,6 +77,21 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('link-names')) {
+          await go('/posts/f67aa01c-218b-4ada-8dcd-82ab9cce4b9c/');
+          const kotlin = one('.post-content a[href$="#function-formatting"]');
+          assert.equal(await page.locator('.post-content a[href$="#function-formatting"]').count(), 1);
+          await kotlin.focus();
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          assert.ok(await kotlin.evaluate(e => e === document.activeElement && e.offsetWidth > 0));
+          await shot('named-code-link');
+          await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
+          const sheet = one('.post-content figcaption a');
+          assert.ok((await sheet.innerText()).includes('팀 회고'));
+          assert.ok((await sheet.getAttribute('href')).startsWith('https://docs.google.com/spreadsheets/'));
+          await shot('named-sheet');
+        }
         if (run('contents')) {
           if (width <= 1050) {
             await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');

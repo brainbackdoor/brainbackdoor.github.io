@@ -127,6 +127,14 @@ for (const slug of publicSlugs) {
   assert.ok(!detail.includes('class="post-author"') && detail.includes('href="/about/"'));
   assert.match(detail, /href="mailto:[^"]+\?subject=[^"]+"/);
   assert.ok(detail.includes('id="reading-progress"') && detail.includes('id="post-top"'));
+  // MDX can autolink a URL inside an explicit link. Browsers split it into two tab stops.
+  const content = detail.split('class="prose post-content"')[1].split('</article>')[0];
+  for (const match of content.matchAll(/<a\b[^>]*href="[^"]*"[^>]*>(.*?)<\/a>/gs)) {
+    const label = match[1].replace(/<[^>]+>/g, '').trim();
+    assert.ok(!/<a\b/.test(match[1]), slug + ' nested anchor');
+    assert.ok(label || /<img\b[^>]*alt="[^"]+"/.test(match[1]), slug + ' empty link');
+    assert.ok(!/^(?:https?:\/\/|[\da-f-]{36}\.mp4$)/i.test(label), slug + ' needs a resource name');
+  }
 }
 
 // Visibility controls discovery, never the reading surface.

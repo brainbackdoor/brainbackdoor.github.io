@@ -19,5 +19,6 @@ const en = lang === 'en';
   a strong { font-size:15px;font-weight:500;line-height:1.8;overflow-wrap:anywhere; }
   a:hover strong { color:var(--color-accent); }
   .next-post { text-align:right; }
+  @media(min-width:601px) { .next-post:only-child { grid-column:2; } }
   @media(max-width:600px) { .adjacent-nav{grid-template-columns:1fr;gap:23px}.adjacent-nav>span{display:none}.next-post{text-align:left} }
 </style>

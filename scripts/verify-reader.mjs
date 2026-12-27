@@ -564,6 +564,60 @@ try {
             assert.ok(pairs >= 45, 'expected at least the initial 45 distinct reading pairs');
           }
         }
+        if (run('course-flow')) {
+          const follow = async (link, href) => {
+            await Promise.all([
+              page.waitForURL(site + href),
+              touch ? link.tap() : link.press('Enter'),
+            ]);
+            await settle();
+          };
+          for (const path of ['/curricula/', '/tech/infra/']) {
+            await go(path);
+            const missions = await page.locator('.mission').evaluateAll(nodes =>
+              nodes.map(node => ({
+                id: node.id,
+                links: [node.querySelector('.links a'), ...node.querySelectorAll('.stage')]
+                  .map(a => ({ id: a.id, href: a.getAttribute('href'), label: a.querySelector(':scope > span:nth-of-type(2)')?.textContent })),
+              })),
+            );
+            for (const {id, links} of missions) {
+              await follow(one('#' + links[0].id), links[0].href);
+              for (const [i, lesson] of links.entries()) {
+                const next = links[i + 1];
+                const destination = next?.href ?? path + '#' + id;
+                const first = one('.related-posts a');
+                assert.equal(await first.getAttribute('href'), destination);
+                assert.deepEqual(await page.locator('[data-reading-return]').evaluateAll(rows =>
+                  rows.map(row => row.getAttribute('href'))), Array(2).fill(path + '#' + lesson.id));
+                assert.ok(await one('[data-section="curricula"][aria-current]').isVisible());
+                if (next) {
+                  assert.ok((await first.innerText()).includes('다음 실습 0' + (i + 1)));
+                  assert.equal(await first.locator('strong').innerText(), next.label);
+                  const paths = await page.locator('.post-navigation a').evaluateAll(rows =>
+                    rows.map(a => a.pathname.replace(/\/$/u, '')));
+                  assert.equal(paths.length, new Set(paths).size);
+                }
+                const sameMission = await page.locator('.post-navigation a').evaluateAll(rows =>
+                  rows.map(a => a.getAttribute('href')));
+                for (const { href } of links) {
+                  const root = href.split('/?')[0];
+                  assert.ok(sameMission.filter(url => url.startsWith(root)).every(url => url === href));
+                }
+                if (id === 'mission-conference' && i === 1 && path === '/curricula/') {
+                  await scroll(1e6);
+                  await shot('course-next');
+                }
+                await follow(first, destination);
+              }
+              assert.ok(await one('#' + id).evaluate(el =>
+                el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().top < innerHeight));
+            }
+            await go(missions[0].links[1].href.split('?')[0]);
+            assert.equal(await one('[data-reading-return]').getAttribute('href'), '/posts/');
+            assert.equal(await page.locator('.post-navigation a[href*="from="]').count(), 0);
+          }
+        }
         if (run(4)) {
           await go('/tech/');
           const title = one('.post-index a > span');

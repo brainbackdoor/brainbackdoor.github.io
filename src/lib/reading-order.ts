@@ -1,13 +1,26 @@
-import { missions } from '../data/infra';
+import { missions, type Mission } from '../data/infra';
 import choices from '../data/reading-order.json';
 import { isListedCategory } from './categories';
 import { relatedPosts, type PostSummary } from './posts';
 
 const editorial = new Map(Object.entries(choices));
-const following = new Map<string, string>();
+const lessons = new Map<string, { mission: Mission; index: number }>();
 for (const mission of missions) {
   const order = [mission.requirement, ...mission.steps.map((step) => step.href)];
-  order.slice(1).forEach((href, i) => following.set(order[i], href));
+  order.forEach((href, index) => lessons.set(href, { mission, index }));
+}
+
+/** Requirement is at index 0. The step at that same array index follows it. */
+export function missionReading(post: PostSummary, published: PostSummary[]) {
+  const lesson = lessons.get(post.href);
+  if (!lesson || post.lang !== 'ko' || !isListedCategory(post.category)) return;
+  const { mission, index } = lesson;
+  const members = published.filter((p) =>
+    p.lang === 'ko' && isListedCategory(p.category) && lessons.get(p.href)?.mission === mission,
+  ).map((p) => p.href);
+  const next = mission.steps[index];
+  if (!members.includes(post.href) || (next && !members.includes(next.href))) return;
+  return { mission, members, next: next && { ...next, number: index + 1 } };
 }
 
 /** Undefined preserves the original navigation outside the Korean edition.
@@ -36,7 +49,7 @@ export function nextReadings(
     take(slug);
     if (result.length === 2) return result;
   }
-  const next = following.get(post.href);
+  const next = missionReading(post, published)?.next?.href;
   if (next) {
     const step = Array.from(available.values()).find((p) => p.href === next);
     if (step) take(step.slug);

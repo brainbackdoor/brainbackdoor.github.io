@@ -19,7 +19,7 @@ import ImageViewer from './ImageViewer.astro';
 import { loadEntries, loadPosts, toSummary } from '../lib/collection';
 import { adjacentPosts, relatedPosts, shouldShowOriginalLink } from '../lib/posts';
 import { repeatsOpening } from '../lib/article-opening';
-import { nextReadings } from '../lib/reading-order';
+import { missionReading, nextReadings } from '../lib/reading-order';
 import '../styles/post-content.css';
 
 interface Props {
@@ -63,7 +63,7 @@ const related = nextReadings(post, pool, { prev, next }) ?? relatedPosts(post, p
       <TableOfContents headings={headings} lang={lang} variant="desktop" />
     </div>
     <div class="post-navigation" data-pagefind-ignore>
-      <RelatedPosts posts={related} lang={lang} />
+      <RelatedPosts posts={related} lang={lang} lesson={missionReading(post, pool)} />
       <AdjacentNav prev={prev} next={next} lang={lang} />
     </div>
   </div>

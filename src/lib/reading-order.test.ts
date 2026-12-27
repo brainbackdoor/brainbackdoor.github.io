@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { nextReadings } from './reading-order';
+import { missionReading, nextReadings } from './reading-order';
 import type { PostSummary } from './posts';
 import { missions } from '../data/infra';
 
@@ -57,4 +57,30 @@ it('fills gaps from the next step and shared tags, without unrelated filler', ()
 it('leaves other languages and unlisted pages on their existing policy', () => {
   expect(nextReadings({ ...article('a'), lang: 'en' }, [], empty)).toBeUndefined();
   expect(nextReadings({ ...article('a'), category: 'life' }, [], empty)).toBeUndefined();
+});
+
+it('uses mission order regardless of publication date and returns to the same mission at the end', () => {
+  for (const mission of missions) {
+    const path = [mission.requirement, ...mission.steps.map((step) => step.href)];
+    const posts = path.map((href) => article(href.slice(7)));
+    const pool = [...posts].reverse();
+    posts.forEach((post, index) => {
+      const step = missionReading(post, pool);
+      expect(step?.mission).toBe(mission);
+      const next = mission.steps[index];
+      expect(step?.next).toEqual(next && { ...next, number: index + 1 });
+    });
+  }
+});
+
+it('does not skip unpublished steps or expose other editions as the next lesson', () => {
+  const { requirement, steps } = missions[1];
+  const a = article(requirement.slice(7));
+  const [b, c] = steps.map((step) => article(step.href.slice(7)));
+  expect(missionReading(a, [a, c])).toBeUndefined();
+  expect(missionReading(a, [a, { ...b, category: 'life' }])).toBeUndefined();
+  expect(missionReading(a, [a, { ...b, lang: 'en' }])).toBeUndefined();
+  expect(missionReading({ ...a, lang: 'en' }, [a, b])).toBeUndefined();
+  expect(missionReading({ ...a, category: 'life' }, [a, b])).toBeUndefined();
+  expect(missionReading(article('elsewhere'), [a, b])).toBeUndefined();
 });

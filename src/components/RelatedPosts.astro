@@ -2,14 +2,24 @@
 import { categoryLabel } from '../lib/categories';
 import { postDate } from '../lib/date';
 import type { PostSummary } from '../lib/posts';
-interface Props { posts: PostSummary[]; lang?: string; }
-const { posts, lang = 'ko' } = Astro.props;
+import type { missionReading } from '../lib/reading-order';
+import { formatCount } from '../lib/edition';
+interface Props { posts: PostSummary[]; lang?: string; lesson?: ReturnType<typeof missionReading>; }
+const { posts, lesson, lang = 'ko' } = Astro.props;
 const en = lang === 'en';
 ---
 
-{posts.length > 0 && (
-  <section class="related-posts" aria-labelledby="related-title">
+{(posts.length > 0 || lesson) && (
+  <section class="related-posts" aria-labelledby="related-title" hidden={!posts.length}>
     <h2 id="related-title">{en ? 'Read next' : '이어서 읽기'}</h2>
+    {lesson && (
+      <template data-mission={lesson.mission.id} data-members={lesson.members.join(' ')}>
+        <a class="related-post lesson" data-step-href={lesson.next?.href}>
+          <span>{lesson.mission.title}{lesson.next && ' · 다음 실습 ' + formatCount(lesson.next.number)}</span>
+          <strong>{lesson.next?.label ?? '실습 목록으로 돌아가기'}</strong>
+        </a>
+      </template>
+    )}
     {posts.map((post) => (
       <a class="related-post" href={post.href}>
         <span>{en ? post.category : categoryLabel(post.category)} · <time datetime={post.pubDate.toISOString()} title={postDate(post.pubDate, post.dateSource, lang).title} aria-label={postDate(post.pubDate, post.dateSource, lang).ariaLabel}>{postDate(post.pubDate, post.dateSource, lang).text}</time></span>
@@ -19,11 +29,38 @@ const en = lang === 'en';
   </section>
 )}
 
+<script>
+  import { courseArticle, courseMission } from '../lib/catalog-navigation';
+
+  const source = new URLSearchParams(location.search).get('from');
+  const template = document.querySelector<HTMLTemplateElement>('.related-posts template[data-mission]');
+  if (template && (source === 'curricula' || source === 'infra')) {
+    const section = template.parentElement!;
+    const link = template.content.querySelector('a')!;
+    const step = link.dataset.stepHref;
+    link.href = step ? courseArticle(step, source).href : courseMission(source, template.dataset.mission!);
+    const members = new Set(template.dataset.members!.split(' '));
+    for (const other of document.querySelectorAll<HTMLAnchorElement>('.post-navigation a')) {
+      const path = other.pathname.replace(/\/$/u, '');
+      if (path === step) {
+        other.remove();
+      } else if (members.has(path)) {
+        other.href = courseArticle(path, source).href;
+      }
+    }
+    template.replaceWith(link);
+    // Keep the original two recommendations at most, with the lesson first.
+    section.querySelectorAll('a:nth-of-type(n+3)').forEach(extra => extra.remove());
+    section.hidden = false;
+  }
+</script>
+
 <style>
   .related-posts { border-top:1px solid var(--color-border);padding:30px 0; }
   h2 { margin:0 0 10px;font-size:15px;font-weight:600; }
   .related-post { display:block;padding:15px 0;border-bottom:1px solid var(--color-border); }
   .related-post span { display:block;font-size:12px;color:var(--color-ink-muted);margin-bottom:4px; }
   .related-post strong { font-size:16px;font-weight:500;line-height:1.7; }
+  .lesson span { color:var(--color-accent);font-size:13px;font-weight:600; }
   .related-post:hover strong { color:var(--color-accent); }
 </style>

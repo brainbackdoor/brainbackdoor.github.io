@@ -27,6 +27,10 @@ const routes = {
   mission: { section: 'tech', path: '/tech/', label: '기술 글', anchor: 'mission-' },
 } as const;
 
+export function courseMission(source: CourseSource, id: string) {
+  return routes[source].path + '#mission-' + encodeURIComponent(id);
+}
+
 export function returnText(label: string) {
   const particle = ['글 목록', '인프라공방', '교육'].includes(label) ? '으로' : '로';
   return '← ' + label + particle + ' 돌아가기';

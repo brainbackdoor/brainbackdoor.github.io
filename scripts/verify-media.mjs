@@ -36,6 +36,7 @@ try {
         ? route.fulfill({ path }) : route.fulfill({ status: 404, body: 'Not found' });
     });
     const settle = () => page.evaluate(async () => {
+      await document.activeViewTransition?.finished;
       await document.fonts.ready;
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     });
@@ -61,6 +62,55 @@ try {
       assert.ok(await trigger.evaluate(e => e === document.activeElement), 'focus on source');
       assert.ok(Math.abs(await position() - y) <= 1, 'return to reading position');
     };
+    // A preview owns one entry, without replacing the article's return bookmark.
+    await go('/posts/');
+    const row = page.locator('#post-02773af9-5c93-43b5-89b4-bbab94536195');
+    await row.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await activate(row);
+    await page.waitForURL('**/posts/02773af9-*/?from=archive');
+    await settle();
+    const article = page.url();
+    const visit = await page.evaluate(() => history.state?.articleVisit);
+    assert.ok(visit, 'arrived via the post list');
+    const packet = page.locator('.image-zoom');
+    const y = await center(packet);
+    await activate(packet);
+    await dialog.waitFor();
+    assert.equal(page.url(), article);
+    await page.goBack();
+    assert.equal(page.url(), article, 'Back must close the preview, not leave the article');
+    await closedAt(packet, y);
+    assert.deepEqual(await page.evaluate(() => history.state?.articleVisit), visit);
+    await page.goForward();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('img').getAttribute('src'), await packet.locator('img').evaluate(e => e.currentSrc));
+    await activate(dialog.getByRole('button', { name: '닫기' }));
+    await closedAt(packet, y);
+    await page.goBack();
+    assert.equal(page.url(), site + '/posts/', 'Close must consume the preview entry');
+
+    // A direct article visit with a fragment also survives repeated use and reload.
+    const direct = '/posts/' + images[1][0] + '/#d2dd25e5-3f94-4e63-af30-4f4741f5236c';
+    await go(direct);
+    const first = page.locator('.image-zoom').first();
+    const second = page.locator('.image-zoom').last();
+    const start = await center(first);
+    await activate(first);
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await closedAt(first, start);
+    const next = await center(second);
+    await activate(second);
+    await dialog.waitFor();
+    await page.reload();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('img').getAttribute('src'), await second.locator('img').evaluate(e => e.currentSrc));
+    await page.goBack();
+    assert.equal(page.url(), site + direct);
+    await closedAt(second, next);
+    await page.goBack();
+    assert.equal(page.url(), site + '/posts/', 'Escape must consume the preview entry');
+
     for (const [slug, widths] of images) {
       await go('/posts/' + slug + '/');
       const triggers = page.locator('.image-zoom');

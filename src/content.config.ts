@@ -12,6 +12,8 @@ const posts = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
+    /** 도입 자료 뒤에 소개 문장이 다시 나오는지 원고에서 확인한 경우만 지정한다. */
+    descriptionInBody: z.boolean().optional(),
     pubDate: z.coerce.date(),
     /** 원문 발행일이 없으면 생성일을 사용하되 지면에서 근거를 구분한다. */
     dateSource: z.enum(['published', 'created']).optional(),

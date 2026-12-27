@@ -1,6 +1,7 @@
 ---
 title: "200 vs 404"
 description: "ATDD 강의 코드리뷰 중 이런 질문을 받았다."
+descriptionInBody: true
 pubDate: "2020-02-12"
 category: "infra"
 tags: []
@@ -22,7 +23,7 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 <figure className="notion-figure">
 
-<img src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/e377decb-702b-4971-a424-e4ee83344fde.png" alt="" loading="lazy" width="588" height="548" />
+<img src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/e377decb-702b-4971-a424-e4ee83344fde.png" alt="브라우저 창 한가운데 404가 표시된 그림" loading="lazy" width="588" height="548" />
 
 </figure>
 
@@ -32,7 +33,7 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 <figure id="ec39573f-8aba-4cde-a3a3-35735547dcd8" className="notion-figure">
 
-<img src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/ec39573f-8aba-4cde-a3a3-35735547dcd8.png" alt="" loading="lazy" width="1222" height="314" />
+<img src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/ec39573f-8aba-4cde-a3a3-35735547dcd8.png" alt="존재하지 않는 리소스를 요청하거나 삭제할 때 어떻게 처리하는지 묻는 코드리뷰 댓글" loading="lazy" width="1222" height="314" />
 
 </figure>
 
@@ -78,7 +79,7 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 <figure id="0c49cfff-4050-4ab0-9d57-46f8c13b4bca" className="notion-bookmark">
 
-<img className="notion-bookmark-cover" src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/0c49cfff-4050-4ab0-9d57-46f8c13b4bca-cover.png" alt="" loading="lazy" width="638" height="479" />
+<img className="notion-bookmark-cover" src="/content/14b691d7-7fd7-4e95-8787-49e06111755f/0c49cfff-4050-4ab0-9d57-46f8c13b4bca-cover.png" alt="HTTP 응답 코드를 20x는 성공, 30x는 다른 곳으로 안내, 40x는 요청한 쪽의 실수, 50x는 서버 쪽의 실수로 빗댄 표" loading="lazy" width="638" height="479" />
 <p><a href="https://luckyyowu.tistory.com/377">HTTP 404 Status Code 에 대한 고찰</a></p><p>위에서 나온 결론을 조금 더 자세히 풀어보면 다음 내용이다&#46; API 개발 시 사용할 법 직한 응답 코드를 정리해보았다&#46; 200&#58; OK (정상, 데이터 있음) 204&#58; No Contents (정상, 데이터 없음) 301&#58; Moved Permanently (리다이렉션) 400&#58; Bad Request (실패, 클라이언트에서 넘어온 파라미터가 이상함) 401&#58; Unauthorized (실패, 클라이언트에서 넘어온 보안 토큰이 이상함) 403&#58; Forbidden (실패, 사용자의 권한으로 리소스를 사용할 수 없음) 404&#58; Not Found (실패, 데이터가 있어야 하나 없음) 410&#58; Gone (실패, 데이터가 있었으나 삭제됨&#46;</p>
 
 </figure>

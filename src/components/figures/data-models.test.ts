@@ -74,7 +74,7 @@ describe('B05 DB and Spark event models keep the source meaning', () => {
 
   it('S04 keeps the original explain output and leaves the physical plan undrawn', () => {
     const f = said(dataRenderers.S04(650, info('S04').final));
-    for (const s of ['[Education#18 AS education#238]', '[education#238]', '원문 출력 없음', '결과 스키마 education: string']) expect(f).toContain(s);
+    for (const s of ['[Education#18 AS education#238]', '[education#238]', '물리 실행 계획', '결과 스키마 education: string']) expect(f).toContain(s);
   });
 
   it('S05 moves eight rows without pushdown and five with it, keeping the same result', () => {

@@ -30,6 +30,19 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 </figure>
 
+<table className="numeric-table">
+  <caption>패킷 캡처에서 붉은 테두리로 표시한 네 행</caption>
+  <thead>
+    <tr><th scope="col">사례</th><th scope="col">No.</th><th scope="col">Time</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">유선 지연</th><td>2</td><td>0.878530</td></tr>
+    <tr><th scope="row">유선 지연</th><td>5</td><td>1.155228</td></tr>
+    <tr><th scope="row">클라 지연</th><td>4</td><td>1.345023</td></tr>
+    <tr><th scope="row">서버 통신</th><td>6</td><td>0.982983</td></tr>
+  </tbody>
+</table>
+
 <p id="16a88bc7-3294-47ca-ac8c-23065aca7002">TCP의 신뢰성을 보장하기 위한 <a href="/posts/tcp-error-recovery/"><span className="notion-color-blue"><strong>기능들</strong></span></a>이 성능과 Trade off되기도 한다&#46; 이에 이번 포스팅에서는 성능을 보완하기 위한 몇가지 조언을 정리해본다&#46;</p>
 
 <p id="4f20e6a9-58e6-40cf-88c6-ddae7381351e">TCP 네트워크 지연은 <span className="notion-color-red"><strong>하드웨어의 성능, 네트워크와 서버간의 전송속도, 요청과 응답 메시지의 크기, 클라이언트와 서버간의 거리</strong></span>에 따라 달라진다&#46;</p>
@@ -66,7 +79,7 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 <p id="eddb70fa-c407-45eb-8ee8-5b840a850b67">TCP 세그먼트는 40바이트 상당의 플래그와 헤더를 포함하여 전송하기 때문에, TCP가 작은 크기의 데이터를 포함한 많은 수의 패킷을 전송한다면 네트워크 성능은 크게 떨어진다&#46; Nagle 알고리즘은 미확인 데이터가 있는 동안 작은 쓰기를 모아 SMSS만큼 채워지거나 ACK가 도착하면 전송한다&#46; IP MTU가 1,500 byte이고 IPv4/TCP 옵션이 없으면 TCP payload의 최대 크기는 1,460 byte다&#46; 다만 다른 모든 패킷이 확인응답을 받았을 경우에는 최대 크기보다 작은 패킷의 전송을 허락한다&#46; Nagle 대기로 작은 HTTP 메시지가 지연될 수 있으며, ACK 지연이 겹치면 더 늦어진다&#46; 이에 TCP&#95;NODELAY 설정을 활성화해 Nagle 알고리즘을 비활성화하기도 한다&#46;</p>
 
-<LessonFigure figureId="N09" sourceBlockId="eddb70fa-c407-45eb-8ee8-5b840a850b67" client:visible />
+<LessonFigure figureId="N09" sourceBlockId="eddb70fa-c407-45eb-8ee8-5b840a850b67" compact client:visible />
 
 <span id="017f1a4f-56e2-48dc-9df8-fe367e4b201a" data-editorial-omission="mobile-n09-divider" hidden></span>
 
@@ -90,7 +103,7 @@ import LessonFigure from "../../../components/figures/LessonFigure";
 
 <p id="f7f4c5a3-e176-40dc-91ee-9547c8c9dd9c">TCP는 고유의 시퀀스 번호를 가지며 수신자에게 주어진 순서대로 전달되어야 한다&#46; 이에 패킷 하나가 소실되면 다른 모든 패킷들은 소실된 패킷이 재전송될 때까지 수신자 쪽 TCP 버퍼에서 대기해야만 한다&#46; 이를 TCP HOL 블로킹이라 한다&#46; HOL 블로킹의 장점은, 애플리케이션이 패킷의 재배치나 재조합에 관여할 필요가 없어 애플리케이션의 코드 자체가 훨씬 간단해진다는 것이다&#46; 하지만 단점은 도착시간이 들쭉날쭉해서 latency를 예측하기 어렵다는 것이다(jitter) latency나 jitter에 예민한 애플리케이션의 경우 UDP를 사용하는 것이 더 좋다&#46;</p>
 
-<LessonFigure figureId="N11" sourceBlockId="f7f4c5a3-e176-40dc-91ee-9547c8c9dd9c" client:visible />
+<LessonFigure figureId="N11" sourceBlockId="f7f4c5a3-e176-40dc-91ee-9547c8c9dd9c" compact client:visible />
 
 <span id="af86324b-843e-4ac2-acfb-9720264ffdc8" data-editorial-omission="desktop-n11-divider" hidden></span>
 

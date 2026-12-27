@@ -77,6 +77,73 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('excerpts')) {
+          const show = async (selector, name) => {
+            const part = one(selector);
+            await part.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await shot(name);
+            assert.ok(await part.evaluate(e => e.scrollWidth <= e.clientWidth + 1), name);
+          };
+          const toggle = async (detail, child) => {
+            const summary = detail.locator(':scope > summary');
+            const activate = () => touch ? summary.tap() : summary.press('Enter');
+            await activate();
+            const content = detail.locator(child).first();
+            await content.waitFor({ state: 'visible' });
+            if (child === 'img') {
+              await content.scrollIntoViewIfNeeded();
+              await content.evaluate(e => e.decode());
+            }
+            await activate();
+            assert.ok(!await content.isVisible());
+          };
+          await go('/posts/02773af9-5c93-43b5-89b4-bbab94536195/');
+          await show('.numeric-table', 'packets');
+          assert.equal(await page.locator('.numeric-table tbody tr').count(), 4);
+          assert.ok(await one('.numeric-table').evaluate(e =>
+            e.getBoundingClientRect().width <= e.parentElement.clientWidth + 1));
+          for (const id of ['N09', 'N11']) {
+            const selector = '.lesson-plot.lesson-layout--' + id;
+            await show(selector, id);
+            if (width < 400) {
+              const limit = id === 'N09' ? 844 : 500;
+              assert.ok((await one(selector).boundingBox()).height <= limit, id);
+            }
+            await toggle(one('.lesson-steps.lesson-layout--' + id), '.lesson-step');
+          }
+          await go('/posts/tcp-error-recovery/');
+          const recovery = page.locator('.lesson-steps');
+          assert.equal(await recovery.count(), 6);
+          for (const detail of await recovery.all()) await toggle(detail, '.lesson-step');
+
+          await go('/posts/9fcd92ce-d741-48a9-a0f5-4951c8400bd7/');
+          await show('.media-definitions', 'docker');
+          assert.equal(await page.locator('.media-definitions dt').count(), 4);
+          assert.equal(await page.locator('.media-definitions .code-toolbar').count(), 0);
+          await go('/posts/5d9c4e59-60bf-41d0-9d2a-b8125636a9c3/');
+          await show('.media-outline', 'outline');
+          assert.equal(await page.locator('.media-outline li').count(), 15);
+          await toggle(one('.media-outline + details'), 'img');
+          await go('/posts/d6132043-4fd1-4960-974c-26946e0224ce/');
+          await show('.media-excerpt-lines', 'quote');
+          assert.equal(await one('.media-excerpt-lines > span').evaluate(e => getComputedStyle(e).display), 'block');
+          await show('figure[aria-label="개발 문화의 범위"]', 'scope');
+          await toggle(one('figure[aria-label="개발 문화의 범위"] details'), 'img');
+
+          for (const [slug, count] of [
+            ['7b4ef2a7-32e3-4b8e-b243-ec88a5e38708', 2],
+            ['80dbc9d7-ba32-4220-9b39-b536172264f2', 2],
+            ['dfe2e77f-066e-46e9-a575-ed1e65157321', 2],
+            ['1824fb4e-415b-4a61-8ec4-76e5102ee32f', 1],
+          ]) {
+            await go('/posts/' + slug + '/');
+            const items = page.locator('details.figure-source');
+            const labels = await items.locator('summary').allTextContents();
+            assert.equal(new Set(labels).size, count);
+            assert.ok(labels.every(name => name.endsWith(' 원본')));
+            for (const detail of await items.all()) await toggle(detail, 'img');
+          }
+        }
         if (run('reading')) {
           await go('/posts/tcp-error-recovery/');
           // The same palette must reach the static SVG and its hydrated Canvas.

@@ -40,12 +40,12 @@ describe('deployed figures keep their drawings while shared support grows', () =
 });
 
 import { readFileSync } from 'node:fs';
-import { FIGURE_COLORS, cubicBezier, draw, frame, paintLesson, para, roundedRectPath, span, type LessonFrame } from './lessonCanvas';
+import { FIGURE_COLORS, cubicBezier, draw, frame, paintLesson, para, roundedRectPath, span, textW, type LessonFrame } from './lessonCanvas';
 import { LessonSvg } from './LessonFigure';
 import AnimatedFigure from './AnimatedFigure';
 import { progress } from './lesson-models';
 import { lessonRenderers } from './lessonCanvas';
-import { networkRenderers } from './networkCanvas';
+import { compactNetworkRenderers, networkRenderers } from './networkCanvas';
 import { advanceFigureTime } from './playback';
 
 describe('display progress', () => {
@@ -66,6 +66,63 @@ describe('display progress', () => {
     for (const item of [...lessonInfo, ...networkInfo]) for (const width of [560, 227, 200]) for (let t = 0; t <= item.duration; t += 50) {
       expect(() => renderers[item.id](width, t)).not.toThrow();
     }
+  });
+});
+
+describe('opt-in compact TCP performance drawings', () => {
+  const ids = ['N09', 'N11'] as const;
+  type Text = Extract<LessonFrame['ops'][number], { type: 'text' }>;
+  const texts = (f: LessonFrame) => f.ops.filter((op): op is Text => op.type === 'text');
+
+  it('keeps every message, label, font, color and state at the original playback time', () => {
+    for (const id of ids) {
+      const info = networkInfo.find(item => item.id === id)!;
+      for (const w of [259, 321, 559, 560, 650]) for (const t of [...Array.from({ length: Math.ceil(info.duration / 100) + 1 }, (_, i) => i * 100), 2499, 2500, 4599, 4600, 6699, 6700]) {
+        const original = networkRenderers[id](w, t), compact = compactNetworkRenderers[id](w, t);
+        // 위치만 바뀐다. 모델의 전송/수신 전환과 문구·크기·색은 같은 시점에 같아야 한다.
+        const semantics = (f: LessonFrame) => texts(f).map(({ x: _x, y: _y, ...op }) => op);
+        expect(compact.status, `${id} ${w} ${t}`).toBe(original.status);
+        expect(semantics(compact), `${id} ${w} ${t}`).toEqual(semantics(original));
+      }
+    }
+  });
+
+  it('keeps the original wide drawing and the narrow three-step guide', () => {
+    for (const id of ids) {
+      const info = networkInfo.find(item => item.id === id)!;
+      const html = renderToString(createElement(LessonFigure, { figureId: id, compact: true }));
+      expect(html).toContain('<summary>과정 보기</summary>');
+      const narrowHeight = compactNetworkRenderers[id](259, info.final).height;
+      expect(html).toContain('--lesson-narrow-height:' + narrowHeight + 'px');
+      expect(html.match(/class="lesson-step"/g)).toHaveLength(3);
+      for (const t of [...info.steps, info.final]) {
+        for (const w of [560, 650]) expect(compactNetworkRenderers[id](w, t)).toEqual(networkRenderers[id](w, t));
+        for (const w of [259, 272, 342, 559]) {
+          const compact = compactNetworkRenderers[id](w, t);
+          expect(compact.height).toBeLessThanOrEqual(id === 'N09' ? 820 : 490);
+          for (const op of texts(compact)) expect(op.y + op.size * 0.22).toBeLessThanOrEqual(compact.height);
+        }
+      }
+    }
+  });
+
+  it('keeps compact hold, loss and message labels distinct through intermediate scenes', () => {
+    const issues = new Set<string>();
+    for (const id of ids) for (const w of [259, 272, 321, 342, 559]) {
+      const info = networkInfo.find(item => item.id === id)!;
+      for (const t of [...Array.from({ length: Math.ceil(info.final / 50) + 1 }, (_, i) => i * 50), ...info.steps]) {
+        const boxes = texts(compactNetworkRenderers[id](w, t)).filter(op => (op.alpha ?? 1) > 0.5).map(op => {
+          const width = textW(op.text, op.size, op.mono), x1 = op.align === 'center' ? op.x - width / 2 : op.align === 'right' ? op.x - width : op.x;
+          return { text: op.text, x1, x2: x1 + width, y1: op.y - op.size * 0.8, y2: op.y + op.size * 0.22 };
+        });
+        for (const b of boxes) if (b.x1 < -1 || b.x2 > w + 1) issues.add(`${id} ${w} outside ${b.text}`);
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          if (Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 2 && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 2) issues.add(`${id} ${w} ${t} ${a.text} / ${b.text}`);
+        }
+      }
+    }
+    expect([...issues]).toEqual([]);
   });
 });
 

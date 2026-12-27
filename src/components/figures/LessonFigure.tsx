@@ -3,7 +3,7 @@ import AnimatedFigure from './AnimatedFigure';
 import { useFigurePlayback } from './useFigurePlayback';
 import { lessonInfo, type FigureId } from './lesson-models';
 import { networkInfo, type NetworkFigureId } from './network-models';
-import { networkRenderers } from './networkCanvas';
+import { compactNetworkRenderers, networkRenderers } from './networkCanvas';
 import { lessonRenderers, paintLesson, type LessonFrame } from './lessonCanvas';
 import { systemInfo, type SystemFigureId } from './system-models';
 import { systemRenderers } from './systemCanvas';
@@ -45,9 +45,19 @@ export function LessonSvg({ frame, width, title }: {frame:LessonFrame;width:numb
   </svg>;
 }
 
-export default function LessonFigure({ figureId, sourceBlockId }: {figureId:FigureId|NetworkFigureId|SystemFigureId|DataFigureId|InfraFigureId|ProcessFigureId;sourceBlockId?:string}) {
+type LessonFigureProps = {
+  figureId: FigureId | NetworkFigureId | SystemFigureId | DataFigureId | InfraFigureId | ProcessFigureId;
+  sourceBlockId?: string;
+  compact?: boolean;
+};
+
+const renderers = { ...lessonRenderers, ...networkRenderers, ...systemRenderers, ...dataRenderers, ...infraRenderers, ...processRenderers };
+
+export default function LessonFigure({ figureId, sourceBlockId, compact = false }: LessonFigureProps) {
   const info=[...lessonInfo,...networkInfo,...systemInfo,...dataInfo,...infraInfo,...processInfo].find(item=>item.id===figureId)!;
-  const renderer={...lessonRenderers,...networkRenderers,...systemRenderers,...dataRenderers,...infraRenderers,...processRenderers}[figureId];
+  const renderer = compact && (figureId === 'N09' || figureId === 'N11')
+    ? compactNetworkRenderers[figureId]
+    : renderers[figureId];
   const wideWidth=figureId==='W03'?480:560;
   // Static scenes are drawn at the smallest plot of each layout and only scale up: 284px in the article
   // at a 320px viewport, 259px when a network figure sits inside a list. Wide scenes start at the layout switch.

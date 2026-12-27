@@ -530,8 +530,9 @@ function planV2(w: number, t: number): LessonFrame {
     cx = nx;
   });
   // 줄 끝의 Physical 칩 아래 라벨이 지면 밖으로 나가지 않게 중심을 당긴다
-  const physW = textW('원문 출력 없음', 10) + 10;
-  if (s.physical) label(g, Math.min(Math.max(physAt.x, physW / 2 + 1), w - physW / 2 - 1), physAt.y, '원문 출력 없음', { size: 10, color: C.muted });
+  const physicalLabel = '물리 실행 계획';
+  const physW = textW(physicalLabel, 10) + 10;
+  if (s.physical) label(g, Math.min(Math.max(physAt.x, physW / 2 + 1), w - physW / 2 - 1), physAt.y, physicalLabel, { size: 10, color: C.muted });
   // 코드: 한 줄에 안 들어가면 메서드 경계에서 나눈다
   const code = 'xx.select("education").limit(5).explain("extended")', codeLines = textW(code, 11, true) <= w ? [code] : ['xx.select("education")', '  .limit(5).explain("extended")'];
   const codeY = cy + 66;

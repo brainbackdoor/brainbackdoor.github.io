@@ -1,6 +1,7 @@
 ---
 title: "TCP 오류복구"
 description: "이번 포스팅에서는 HTTP 완벽가이드, 네트워킹과 웹 성능 최적화 기법, 리눅스 커널 이야기, 와이어샤크를 활용한 실전 패킷 분석 책을 활용하였습니다."
+descriptionInBody: true
 pubDate: "2019-08-25"
 category: "infra"
 tags: []
@@ -35,6 +36,7 @@ import TcpRecoveryFigure from "../../../components/figures/TcpRecoveryFigure";
 <figure id="62238d22-983f-45b4-97e2-e01757d9855b" className="notion-figure">
 
 <img src="/content/5df70731-ea29-47b1-bff3-9f18e8ff955f/62238d22-983f-45b4-97e2-e01757d9855b.png" alt="" loading="lazy" width="1024" height="500" />
+<figcaption>다섯 번째 왕복에서 패킷 손실이 발생하자 혼잡 윈도(cwnd)가 160세그먼트에서 80세그먼트로 줄어드는 예다.</figcaption>
 
 </figure>
 
@@ -132,7 +134,7 @@ import TcpRecoveryFigure from "../../../components/figures/TcpRecoveryFigure";
 
 <figure id="b460478a-8aa1-4152-8850-4d9414defdec" className="notion-figure">
 
-<img src="/content/5df70731-ea29-47b1-bff3-9f18e8ff955f/b460478a-8aa1-4152-8850-4d9414defdec.png" alt="" loading="lazy" width="1568" height="764" />
+<img src="/content/5df70731-ea29-47b1-bff3-9f18e8ff955f/b460478a-8aa1-4152-8850-4d9414defdec.png" alt="TCP ZeroWindow 다음에 Window Update로 수신 윈도우가 64240바이트로 늘어난 패킷 캡처" loading="lazy" width="1568" height="764" />
 
 </figure>
 
@@ -247,6 +249,8 @@ import TcpRecoveryFigure from "../../../components/figures/TcpRecoveryFigure";
 <hr id="ac6925d4-d794-4722-93dd-ccc9ee77678e" />
 
 <div id="f641d6a9-c9fd-4cf4-877c-6048569c63f8">
+
+<p>글 첫머리의 그림에서는 패킷 손실로 cwnd가 절반으로 줄었다. 이번 Reno 예제에서는 아직 확인 응답을 받지 못한 데이터(FlightSize)가 10 SMSS일 때 재전송 타임아웃(RTO)이 발생한다. 이때 ssthresh를 FlightSize의 절반인 5 SMSS로 정하고, cwnd는 1 SMSS부터 다시 키운다.</p>
 
 <LessonFigure figureId="N05" sourceBlockId="f641d6a9-c9fd-4cf4-877c-6048569c63f8" client:visible />
 

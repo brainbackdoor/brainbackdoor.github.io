@@ -720,7 +720,7 @@
       "requiredText": [
         "Education#18 AS education#238",
         "GlobalLimit 5",
-        "원문 출력 없음"
+        "물리 실행 계획"
       ],
       "evidenceBlockIds": [
         "afd6a78e-6c41-4085-8831-8521a14c2ba0"

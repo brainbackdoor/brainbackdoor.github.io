@@ -1,0 +1,73 @@
+<div
+  class="scope"
+  role="img"
+  aria-label="개발 문화의 범위를 네 겹으로 표현한 도해. 가장 바깥에는 CleanCode, SOLID, DDD, TDD, DesignPattern, Refactoring 등과 Failure resilient & High availability, Defense in the Depth가 있다. 그 안의 Program은 Architecture, Security와 Core Value를 포함한다. Core Value 안에는 Performance, Reliability가 있고 가장 안쪽은 Backend다."
+>
+  <div class="boundary outer" lang="en">
+    CleanCode, SOLID, DDD, TDD, DesignPattern, Refactoring, ...
+    <div class="boundary program">
+      <strong>Program</strong>
+      <div class="boundary core">
+        <strong>Core Value</strong>
+        <div class="boundary backend">Backend</div>
+        <div class="pair">
+          <span>Performance</span>
+          <span>Reliability</span>
+        </div>
+      </div>
+      <div class="pair">
+        <span>Architecture</span>
+        <span>Security</span>
+      </div>
+    </div>
+    <div class="pair">
+      <span>Failure resilient &amp; High availability</span>
+      <span>Defense in the Depth</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .scope {
+    max-width: 560px;
+    margin-inline: auto;
+    container-type: inline-size;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 500;
+    text-align: center;
+    text-wrap: balance;
+    word-break: normal;
+  }
+
+  .boundary {
+    padding: 12px clamp(8px, 3cqi, 18px);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 54%, var(--color-border));
+    border-radius: 9px;
+  }
+
+  .program, .core {
+    margin: 12px clamp(0px, 8cqi - 30px, 18px);
+  }
+
+  strong, .backend {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .backend {
+    width: fit-content;
+    margin: 12px auto;
+    padding-inline: 18px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .outer > .pair {
+    grid-template-columns: 1.35fr 1fr;
+  }
+</style>

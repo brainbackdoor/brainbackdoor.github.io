@@ -113,6 +113,18 @@
 .post-content .media-outline ul { margin: 6px 0 0; padding-left: 18px; }
 .post-content .media-outline li { margin: 2px 0; }
 
+.post-content .media-excerpt > :is(blockquote, ol) {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.8;
+}
+.post-content .media-excerpt p + p { margin-top: 1em; }
+.post-content .media-excerpt-lines > span { display: block; }
+.post-content > figure.media-excerpt:not(.animated-figure) > figcaption {
+  font-size: 14px;
+  text-align: left;
+}
+
 @media (max-width: 1100px) {
   .post-page .reading-layout { grid-template-columns: minmax(0, 1fr); }
   .post-page .post-article { max-width: 650px; }

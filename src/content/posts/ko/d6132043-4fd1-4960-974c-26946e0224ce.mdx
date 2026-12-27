@@ -10,6 +10,8 @@ dateSource: "published"
 icon: "👥"
 ---
 
+import DevelopmentCultureScope from '../../../components/figures/DevelopmentCultureScope.astro';
+
 <figure id="a848a4e2-fe90-4f7a-8b05-0e6afd8eb72b" className="notion-figure">
 
 <img src="/content/d6132043-4fd1-4960-974c-26946e0224ce/a848a4e2-fe90-4f7a-8b05-0e6afd8eb72b.png" alt="Lynne Cazaly의 손글씨. 미래의 일터는 민첩하게 대응하고 적응해야 하며, 사람들은 의미 있는 일을 하는 팀의 일원이 되고 싶어 한다." loading="lazy" width="862" height="526" />
@@ -46,13 +48,15 @@ icon: "👥"
 
 <span id="ed2047a7-ff29-419d-9392-6fa7995495ad"></span>
 
-```text
-IR (Investor Relations)이란,
-투자자들을 대상으로 기업 설명 및 홍보 활동을 하여 투자 유치를 원활하게 하는 활동을 의미한다.
-... DR은 개발자들을 대상으로 회사의 문화와 기술을 알리고 기술 생태계에 회사를 홍보하고 개발자들을 모으고 기술 플랫폼을 확산하게 하는 기반활동
-... 관계는 단방향이 아니고, 양방향이어야 합니다.
-... 우아한형제들의 DR 은, 그 활동 자체가 성장의 일부분이어야 합니다.
-```
+<figure className="media-excerpt">
+  <blockquote>
+    <p>IR (Investor Relations)이란, 투자자들을 대상으로 기업 설명 및 홍보 활동을 하여 투자 유치를 원활하게 하는 활동을 의미한다.</p>
+    <p>... DR은 개발자들을 대상으로 회사의 문화와 기술을 알리고 기술 생태계에 회사를 홍보하고 개발자들을 모으고 기술 플랫폼을 확산하게 하는 기반활동</p>
+    <p>... 관계는 단방향이 아니고, 양방향이어야 합니다.</p>
+    <p>... 우아한형제들의 DR 은, 그 활동 자체가 성장의 일부분이어야 합니다.</p>
+  </blockquote>
+  <figcaption>김범준, <a href="https://techblog.woowahan.com/3799/">우아한형제들의 Developer Relations</a>과 <a href="https://techblog.woowahan.com/2594/">두번째 이야기</a>에서 발췌·정리</figcaption>
+</figure>
 
 <p id="aa3e62a1-2c9f-44e8-b2dd-7333038628b4">이 기준으로 보면 좋은 개발 문화를 구성한다는 것은 (유토피아적 환상이라기보단), 시장을 형성해나가는 과정이라 할 수 있겠다&#46; 그런데 DR에 대한 우아한형제들, Line, Google의 활동은 다소 상이하다<span className="notion-color-blue">&#46; </span><span className="notion-color-blue"><strong><a href="https://engineering.linecorp.com/ko/blog/introducing-developer-relations-team/">Line DR 팀의 활동</a></strong></span>을 보면 Funnel 분석이 연상된다&#46;</p>
 
@@ -64,13 +68,16 @@ IR (Investor Relations)이란,
 
 <span id="ff37b56e-fef3-4569-9528-d30eb3bddcf4"></span>
 
-```text
-Line의 기술 홍보하기(Awareness)
-Line의 기술에 대한 관심 유도하기(Consideration)
-Line의 기술을 이용한 개발 지원하기(Conversion)
-Line에서 근무할 수 있는 기회 제공하기(Loyalty)
-Line 개발자가 사내외에서 폭넓게 활약할 수 있도록 지원하기(Advocacy)
-```
+<figure className="media-excerpt">
+  <ol>
+    <li>Line의 기술 홍보하기(Awareness)</li>
+    <li>Line의 기술에 대한 관심 유도하기(Consideration)</li>
+    <li>Line의 기술을 이용한 개발 지원하기(Conversion)</li>
+    <li>Line에서 근무할 수 있는 기회 제공하기(Loyalty)</li>
+    <li>Line 개발자가 사내외에서 폭넓게 활약할 수 있도록 지원하기(Advocacy)</li>
+  </ol>
+  <figcaption>Yusuke Kushii의 <a href="https://engineering.linecorp.com/ko/blog/introducing-developer-relations-team/">Developer Relations 팀을 소개합니다</a>를 바탕으로 퍼널에 맞춰 재구성</figcaption>
+</figure>
 
 <p id="2fd11e21-6012-42f5-b250-17f00e8cc14f">Line DR팀의 Core Benefit을 'Line의 기술'이라 할 때, 고객 세그먼트는 개발자가 될 것이고 그 충성고객을 늘려가는 과정에서 문화를 창출한다&#46;(bot awards, connpass, Line API Expert 등) 이 흐름대로라면, Line의 개발자들 간에는 공유된 지식이 있게 되고 별도로 필요한 도메인만 익히게 되므로 부문 간 협업이 유연해진다&#46;(정말로?) </p>
 
@@ -160,10 +167,14 @@ Line 개발자가 사내외에서 폭넓게 활약할 수 있도록 지원하기
 
 </ul>
 
-<figure id="dd56aad6-f6c7-417f-9719-6df483dc8ebd" className="notion-figure">
-
-<img src="/content/d6132043-4fd1-4960-974c-26946e0224ce/dd56aad6-f6c7-417f-9719-6df483dc8ebd.png" alt="" loading="lazy" width="2578" height="1416" />
-
+<figure id="dd56aad6-f6c7-417f-9719-6df483dc8ebd" className="notion-figure" aria-label="개발 문화의 범위">
+  <DevelopmentCultureScope />
+  <details className="notion-toggle">
+    <summary data-pagefind-ignore="">개발 문화의 범위 도해 원본</summary>
+    <a href="/content/d6132043-4fd1-4960-974c-26946e0224ce/dd56aad6-f6c7-417f-9719-6df483dc8ebd.png">
+      <img src="/content/d6132043-4fd1-4960-974c-26946e0224ce/dd56aad6-f6c7-417f-9719-6df483dc8ebd.png" alt="Backend를 중심으로 네 겹의 경계를 그린 도해를 원본 크기로 열기" loading="lazy" width="2578" height="1416" />
+    </a>
+  </details>
 </figure>
 
 <p id="881a5ee2-4c18-4d7f-a2c0-c6b09d6315bb">이 글을 쓰면서도 아직 불분명한 것이 많다&#46; 그리고 어쩌면 앞으로도 그럴지 모른다&#46; 당장 위에 언급한 세 가지를 위한 실천계획의 밑바탕을 그리자니 아득해진다&#46; 그래도 롤모델이자 스승이며, 좋은 형이고 동료인 재성(자바지기)님과 팀원들로부터 많은 영향을 받고 있고, 더 나은 방향으로 가고 있다고 믿는다&#46; 이번 테크코스 과정을 통해 이 부분에 대해 내 나름대로의 생각을 좀 더 구체화해보는 것도 좋겠다&#46;</p>
@@ -172,22 +183,21 @@ Line 개발자가 사내외에서 폭넓게 활약할 수 있도록 지원하기
 
 <span id="cbeedb78-58f6-40c0-bf7a-c789d324ab58"></span>
 
-```text
-Agile Manifesto
-
-우리는 소프트웨어를 개발하고,
-또 다른 사람의 개발을 도와주면서 소프트웨어 개발의 더 나은 방법들을 찾아가고 있다.
-이 작업을 통해 우리는 다음을 가치 있게 여기게 되었다.
-
-공정과 도구보다 개인과 상호작용을
-포괄적인 문서보다 작동하는 소프트웨어를
-계약 협상보다 고객과의 협력을
-계획을 따르기보다 변화에 대응하기를
-가치 있게 여긴다.
-
-이 말은, 왼쪽에 있는 것들도 가치가 있지만,
-우리는 오른쪽에 있는 것들에 더 높은 가치를 둔다는 것이다.
-```
+<figure className="media-excerpt">
+  <blockquote cite="https://agilemanifesto.org/iso/ko/manifesto.html">
+    <p><strong>Agile Manifesto</strong></p>
+    <p>우리는 소프트웨어를 개발하고, 또 다른 사람의 개발을 도와주면서 소프트웨어 개발의 더 나은 방법들을 찾아가고 있다. 이 작업을 통해 우리는 다음을 가치 있게 여기게 되었다.</p>
+    <p className="media-excerpt-lines">
+      <span>공정과 도구보다 <strong>개인과 상호작용을</strong></span>
+      <span>포괄적인 문서보다 <strong>작동하는 소프트웨어를</strong></span>
+      <span>계약 협상보다 <strong>고객과의 협력을</strong></span>
+      <span>계획을 따르기보다 <strong>변화에 대응하기를</strong></span>
+      <span>가치 있게 여긴다.</span>
+    </p>
+    <p>이 말은, 왼쪽에 있는 것들도 가치가 있지만, 우리는 오른쪽에 있는 것들에 더 높은 가치를 둔다는 것이다.</p>
+  </blockquote>
+  <figcaption><a href="https://agilemanifesto.org/iso/ko/manifesto.html">애자일 소프트웨어 개발 선언</a></figcaption>
+</figure>
 
 <figure id="e5ee4710-5bb5-4615-b6c9-8e875c538b4a" className="notion-figure">
 

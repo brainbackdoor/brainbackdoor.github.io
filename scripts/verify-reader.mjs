@@ -77,6 +77,42 @@ try {
       };
       const selected = () => one('[data-selected]').getAttribute('id');
       try {
+        if (run('contents')) {
+          if (width <= 1050) {
+            await go('/posts/7b4ef2a7-32e3-4b8e-b243-ec88a5e38708/');
+            const summary = one('.post-mobile-toc summary');
+            if (touch) await summary.tap();
+            else await summary.press('Enter');
+            const entries = page.locator('.post-mobile-toc li');
+            assert.equal(await entries.count(), 5);
+            assert.ok(await entries.evaluateAll(items => items.every(item => {
+              const link = item.querySelector('a');
+              const heading = document.getElementById(link.dataset.postToc);
+              return getComputedStyle(item).listStyleType === 'none'
+                && link.offsetHeight >= 40 && getComputedStyle(link).fontSize === '14px'
+                && heading.textContent === link.textContent;
+            })), 'single original heading and a readable tap target');
+            await shot('contents-open');
+          } else {
+            await page.setViewportSize({ width: 1060, height: 640 });
+            await go('/posts/623ea5b7-3623-4843-9926-8b29e76b9b71/');
+            const last = page.locator('.post-content h2').last();
+            await last.evaluate(e => e.scrollIntoView({ behavior: 'instant' }));
+            await settle();
+            const panel = one('.post-toc');
+            assert.ok(await panel.evaluate(e => {
+              const active = e.querySelector('[aria-current]');
+              return active?.textContent.startsWith('10.')
+                && active.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1;
+            }), 'current section visible inside the short sidebar');
+            await shot('contents-end');
+            await panel.evaluate(e => { e.scrollTop = 0; });
+            await page.evaluate(() => window.scrollBy({top: 8, behavior: 'instant'}));
+            await settle();
+            assert.equal(await panel.evaluate(e => e.scrollTop), 0, 'respect manual navigation');
+            await page.setViewportSize({ width, height });
+          }
+        }
         if (run('excerpts')) {
           const show = async (selector, name) => {
             const part = one(selector);

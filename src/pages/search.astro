@@ -11,7 +11,7 @@ const posts = await loadPosts('ko');
     <form action="/search/#search-status" method="get" role="search" id="post-search" hidden>
       <label for="query">제목과 본문에서 찾기</label>
       <div class="search-field">
-        <input type="search" id="query" name="q" required />
+        <input type="search" id="query" name="q" autocomplete="off" required />
         <button type="submit">검색 <span aria-hidden="true">→</span></button>
       </div>
       <a href="/search/" id="clear-search" hidden>검색 초기화</a>
@@ -83,6 +83,11 @@ const posts = await loadPosts('ko');
   const submitted = location.hash === '#search-status';
   if (submitted) history.replaceState(history.state, '', location.pathname + location.search);
   field.value = query;
+  // The submitted value belongs to the next history entry. A cached page
+  // can also retain that draft even when native form restoration is disabled.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) field.value = new URLSearchParams(location.search).get('q') ?? '';
+  });
   document.getElementById('post-search')!.hidden = false;
 
   function ready() {

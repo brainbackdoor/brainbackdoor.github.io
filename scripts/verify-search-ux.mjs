@@ -64,6 +64,22 @@ try {
     const applied = 'TCP 검색 결과 ' + await rows.count() + '편';
     assert.equal(await status.innerText(), applied);
     await shot('results');
+    await submit('도커');
+    async function expectHistory(q, size) {
+      await ready();
+      assert.equal(new URL(page.url()).searchParams.get('q'), q);
+      assert.equal(await field.inputValue(), q);
+      assert.equal(await status.innerText(), q + ' 검색 결과 ' + size + '편');
+      assert.equal(await rows.count(), size);
+    }
+    await page.goBack();
+    await expectHistory('TCP', 7);
+    await page.goForward();
+    await expectHistory('도커', 5);
+    await page.goBack();
+    await expectHistory('TCP', 7);
+    await shot('history');
+    await submit('TCP');
     await page.keyboard.press('Tab');
     assert.ok(await rows.first().evaluate((a) => document.activeElement === a));
     const chosen = rows.nth(3);
@@ -96,7 +112,8 @@ try {
     for (const [slug, duplicate] of [
       ['623ea5b7-3623-4843-9926-8b29e76b9b71', true],
       ['7b4ef2a7-32e3-4b8e-b243-ec88a5e38708', true],
-      ['tcp-error-recovery', false],
+      ['tcp-error-recovery', true],
+      ['9178ac06-ae33-4a96-a4cd-49c96ea28351', false],
     ]) {
       await page.goto(new URL('/posts/' + slug + '/', search).href);
       await page.evaluate(() => document.fonts.ready);

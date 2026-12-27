@@ -22,6 +22,14 @@ const legacyPaths = new Set(legacyRedirects(migrationPages, canonicalPaths)
 // Page metadata is the source of indexing policy; do not parse frontmatter again here.
 const noindexPaths = new Set();
 
+// GitHub Light tokens that need more contrast against the article's #f7f4ec code surface.
+const codeInk = new Map([
+  ['#E36209', '#AC4909'],
+  ['#D73A49', '#B52E3A'],
+  ['#22863A', '#1A7330'],
+  ['#6A737D', '#555E68'],
+]);
+
 // 사용자 사이트와 커스텀 도메인 모두 루트에서 제공하므로 base path가 없다.
 export default defineConfig({
   site: 'https://www.brainbackdoor.com',
@@ -85,6 +93,13 @@ export default defineConfig({
       wrap: false,
       transformers: [
         {
+          tokens(lines) {
+            for (const line of lines) {
+              for (const token of line) {
+                if (token.color) token.color = codeInk.get(token.color.toUpperCase()) ?? token.color;
+              }
+            }
+          },
           // Shiki가 pre에 박는 인라인 배경색을 걷어낸다.
           // 인라인 스타일은 CSS로 덮을 수 없어 !important가 필요해지는데,
           // 그러면 이후 어떤 규칙도 코드블록 배경을 조정할 수 없게 된다.

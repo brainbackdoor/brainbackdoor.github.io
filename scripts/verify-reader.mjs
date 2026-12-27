@@ -207,6 +207,13 @@ try {
           await shot('reading');
         }
         if (run('materials')) {
+          await go('/posts/ad9d2017-f854-4a97-bddb-6a8981dc14c1/');
+          const smoke = page.locator('.code-block pre').filter({ hasText: '# smoke.js' }).first();
+          await smoke.evaluate(e => window.scrollTo({ top: scrollY + e.getBoundingClientRect().top - 93, behavior: 'instant' }));
+          await shot('code-contrast');
+          assert.equal(await smoke.evaluate(e => getComputedStyle(e.querySelector('code')).fontSize),
+            width <= 600 ? '12.5px' : '12px');
+          assert.equal(await smoke.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(247, 244, 236)');
           await go('/posts/a1094dc5-8f5c-4725-be7c-8247fc273c44/');
           const surface = (selector) => one(selector).evaluate(e => getComputedStyle(e).backgroundColor);
           const tableColor = await surface('.post-content th');

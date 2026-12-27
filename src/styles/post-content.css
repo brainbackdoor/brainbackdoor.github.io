@@ -133,7 +133,7 @@
   .post-content .notion-columns { grid-auto-flow: row; gap: 12px; }
   .post-content h2 { font-size: 23px; margin-top: 46px; scroll-margin-top: 22px; }
   .post-content blockquote { font-size: 18px; padding-left: 17px; }
-  .post-content pre, .post-content pre.astro-code { padding: 16px 14px; font-size: 11px; }
+  .post-content pre, .post-content pre.astro-code { padding: 16px 14px; font-size: 12.5px; line-height: 1.8; }
   .post-content .code-toolbar { padding: 7px 13px; }
   .post-content .code-copy { min-height: 36px; }
   .post-content td, .post-content th { padding: 12px; }
